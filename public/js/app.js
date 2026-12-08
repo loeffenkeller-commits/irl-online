@@ -204,6 +204,9 @@ ACT['fab'] = () => {
 
 /* ================= Service worker ================= */
 function registerSW() {
+  try { registerSWInner(); } catch (e) { /* sandboxed previews block service workers */ }
+}
+function registerSWInner() {
   if (!('serviceWorker' in navigator) || location.protocol === 'file:') return;
   navigator.serviceWorker.register('sw.js').then(reg => {
     reg.addEventListener('updatefound', () => {
