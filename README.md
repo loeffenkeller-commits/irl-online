@@ -16,7 +16,7 @@ No ads, no microtransactions, no tracking. Open source and yours.
 | **Life rating and ranks** | A running average of your daily scores: Iron, Bronze, Silver, Gold, Platinum, Diamond, Master, Legend. |
 | **Future Sight** | Your rating history plus four futures: Peak, Current pace, Realistic, and If you stop. A what-if slider shows where any daily average would take you. |
 | **Town days** | Weekends by default. The game pauses: no streak loss, no rating change. You can still play, shop and open chests, and you bank **Rested XP** that doubles your XP the next day. |
-| **Quests** | A routine you build from 75+ library quests (by time of day, with tiny versions and if-then plans), one-off quests with steps, weekly quests, schedule blocks, daily bounties. |
+| **Quests** | A routine you build from 73 library quests (by time of day, with tiny versions and if-then plans), one-off quests with steps, weekly quests, schedule blocks, daily bounties. |
 | **Stats** | Strength, Vitality, Intellect, Spirit, Charisma, Discipline. Each levels from its own quests. |
 | **Loot** | Critical hits, combos, drops in six rarities with a pity timer, chests, a daily spin wheel, login rewards, eggs that hatch into pets with bonuses. |
 | **Hero legends** | 12 original hero archetypes like The Night Warden (martial arts, study, bedtime) and The Steward (laundry, tidy, outfits). Each awards Bronze, Silver, Gold and Mythic trophies. |
