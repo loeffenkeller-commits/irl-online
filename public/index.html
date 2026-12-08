@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="twilight">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>IRL Online</title>
+<meta name="description" content="Your real life, played like an MMORPG. Quests, stats, loot, streaks, people, and a forecast of where your habits are taking you.">
+<meta name="theme-color" content="#0F0D24">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="IRL Online">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+<div id="app">
+  <header id="hud" aria-label="Character status"></header>
+  <main id="main" tabindex="-1"></main>
+</div>
+<div id="dock"><div id="xpbar"></div><nav id="tabs" aria-label="Main"></nav></div>
+<button id="fab" aria-label="Quick actions"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="sheet-root"></div>
+<div id="overlay-root"></div>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="floats" aria-hidden="true"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="chart-tip" role="tooltip" hidden></div>
+<noscript><p style="padding:2rem;color:#fff">IRL Online needs JavaScript turned on.</p></noscript>
+<script src="js/data.js" defer></script>
+<script src="js/core.js" defer></script>
+<script src="js/fx.js" defer></script>
+<script src="js/charts.js" defer></script>
+<script src="js/email.js" defer></script>
+<script src="js/ui.js" defer></script>
+<script src="js/view-today.js" defer></script>
+<script src="js/view-quests.js" defer></script>
+<script src="js/view-hero.js" defer></script>
+<script src="js/view-world.js" defer></script>
+<script src="js/view-stats.js" defer></script>
+<script src="js/view-settings.js" defer></script>
+<script src="js/app.js" defer></script>
+</body>
+</html>
