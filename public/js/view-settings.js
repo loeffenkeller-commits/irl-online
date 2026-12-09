@@ -42,8 +42,8 @@ function settingsBody(focus) {
   <section class="set-sec ${focus === 'email' ? 'focus' : ''}" id="set-cloud"><h3>Cloud sync and email</h3>
     ${be ? `<p class="hint ok">Connected to your Cloudflare backend.${BACKEND.email ? ' Email sending is set up.' : ' Email is not set up yet: add a RESEND_API_KEY secret in Cloudflare (see the README).'}${BACKEND.ai ? ' AI features are on.' : ''}</p>` : `<p class="hint">No backend found, so everything stays on this device. Deploy the repo to Cloudflare Workers to turn on sync across devices, emails and AI schedule import. The README walks you through it.</p>`}
     ${tog('settings.sync.on', 'Sync across devices', 'Backs up to your Cloudflare Worker', st.sync.on)}
-    ${st.sync.code ? `<div class="field"><label>Your save code</label><div class="field-inline"><input type="text" readonly value="${esc(st.sync.code)}" id="sync-code" aria-label="Save code"><button class="btn sm" data-act="copy-code">Copy</button></div><p class="hint">This code is your login. To play on another device, choose "Link a device" there and paste it. Keep it private.</p></div>` : ''}
-    <button class="btn sm ghost" data-act="link-device">🔗 Link to an existing save</button>
+    <div class="btn-row"><button class="btn sm gold" data-act="qr-show">📱 Show sign-in QR</button><button class="btn sm ghost" data-act="link-device">🔗 Sign in to an existing save</button></div>
+    ${st.sync.code ? `<div class="field"><label>Your save code</label><div class="field-inline"><input type="text" readonly value="${esc(st.sync.code)}" id="sync-code" aria-label="Save code"><button class="btn sm" data-act="copy-code">Copy</button></div><p class="hint">This code is your login. To play on another device, show the sign-in QR and scan it there, or paste this code under Sign in to an existing save. Keep it private.</p></div>` : ''}
     ${st.sync.last ? `<p class="hint">Last synced ${ago(st.sync.last)}.</p>` : ''}
     <h4 class="mini-h">Email reports</h4>
     ${tog('settings.email.on', 'Send me emails', 'Needs sync on', st.email.on)}
@@ -70,15 +70,213 @@ ACT['ct-add'] = () => { const name = val('ct-n').trim(); if (!name) return; S.tr
 ACT['ct-del'] = (el) => { S.trackersCustom = S.trackersCustom.filter(x => x.id !== el.dataset.id); S.deleted[el.dataset.id] = Date.now(); save(); updateSheetBody(settingsBody()); render(); };
 ACT['notify-on'] = async () => { const ok = await askNotify(true); toast({ text: ok ? 'Notifications on. You will get pinged for reminders.' : 'Notifications are blocked. Check your browser or phone settings for this site.', icon: ok ? '🔔' : '🔕', kind: ok ? 'good' : 'bad' }); if (ok) updateSheetBody(settingsBody()); };
 ACT['copy-code'] = async () => { try { await navigator.clipboard.writeText(S.settings.sync.code); toast({ text: 'Save code copied.', icon: '📋' }); } catch (e) { const i = document.getElementById('sync-code'); i.select(); toast({ text: 'Select and copy the code.', icon: '📋' }); } };
-ACT['link-device'] = () => openSheet({ title: '🔗 Link to an existing save', body: `<p class="muted">Paste the save code from your other device. This device will load that save. Anything only on this device gets merged in.</p><div class="field"><input id="link-code" type="text" placeholder="Save code" autocomplete="off" aria-label="Save code"></div>`, foot: '<button class="btn gold wide" data-act="link-go">Link</button>' });
-ACT['link-go'] = async () => {
-  const code = val('link-code').trim(); if (!/^[A-Za-z0-9_-]{20,64}$/.test(code)) { toast({ text: 'That does not look like a save code.', kind: 'bad' }); return; }
+ACT['link-device'] = () => openSheet({ title: '🔗 Sign in to an existing save', body: `<p class="muted">Load the save from your other device.${S.meta.onboarded ? ' The game on this device now gets replaced by it.' : ''}</p>
+  <button class="btn gold wide big" data-act="qr-scan">📷 Scan QR code</button>
+  <p class="hint">On your other device: Settings, Cloud sync and email, Show sign-in QR.</p>
+  <div class="or-line"><span>or paste the save code</span></div>
+  <div class="field"><input id="link-code" type="text" placeholder="Save code or sign-in link" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Save code or sign-in link"></div>`,
+  foot: '<button class="btn wide" data-act="link-go">Sign in with code</button>' });
+ACT['link-go'] = async (el) => {
+  const code = parseJoin(val('link-code')); if (!code) { toast({ text: 'That does not look like a save code.', kind: 'bad' }); return; }
   if (!BACKEND.online) { toast({ text: 'No backend found. Open the app from your Cloudflare URL.', kind: 'bad' }); return; }
-  S.settings.sync.code = code; S.settings.sync.on = true; S.meta.rev = 0; save(true);
-  const ok = await syncPull(true); closeSheet(true);
-  toast({ text: ok ? 'Linked. Your save is loaded.' : 'Could not find a save for that code. Check it and try again.', kind: ok ? 'good' : 'bad', icon: ok ? '🔗' : '⚠️' });
-  render();
+  if (code === S.settings.sync.code) { closeSheet(true); toast(ALREADY_IN); return; }
+  if (S.meta.onboarded) { askSwitch(code); return; }
+  const old = el.textContent; el.disabled = true; el.textContent = 'Signing in...';
+  const r = await joinSave(code);
+  el.disabled = false; el.textContent = old;
+  if (r.ok) closeSheet(true);
+  toast(joinToast(r));
 };
+
+/* ================= Sign in on another device (QR) ================= */
+// A sign-in link is the app URL plus #join=<save code>. The fragment never reaches the server.
+function parseJoin(text) {
+  const s = String(text || '').trim();
+  if (/^[A-Za-z0-9_-]{20,64}$/.test(s)) return s;
+  const m = /[#?&]join=([A-Za-z0-9_-]{20,64})(?![A-Za-z0-9_-])/.exec(s);
+  return m ? m[1] : '';
+}
+function joinLink() { return location.origin + location.pathname.replace(/[^/]*$/, '') + '#join=' + S.settings.sync.code; }
+const _scriptLoads = {};
+function loadScript(src) {
+  if (!_scriptLoads[src]) _scriptLoads[src] = new Promise((res, rej) => {
+    const s = document.createElement('script'); s.src = src; s.async = true;
+    s.onload = () => res(); s.onerror = () => { delete _scriptLoads[src]; s.remove(); rej(new Error('Could not load ' + src)); };
+    document.head.appendChild(s);
+  });
+  return _scriptLoads[src];
+}
+// Switch this device to another save. The cloud save is loaded as it is (never mixed with a game
+// that was only on this device), and the old code comes back if that save cannot be loaded.
+async function joinSave(code, fromBoot) {
+  if (!BACKEND.online) return { ok: false, why: 'offline' };
+  const prev = { code: S.settings.sync.code, on: S.settings.sync.on, rev: S.meta.rev };
+  S.settings.sync.code = code; S.settings.sync.on = true; S.meta.rev = 0;
+  const ok = await syncPull('replace');
+  if (!ok) { S.settings.sync.code = prev.code; S.settings.sync.on = prev.on; S.meta.rev = prev.rev; save(true); return { ok: false, why: 'missing' }; }
+  if (!fromBoot) { const ev = rollover(); render(); handleRolloverEvents(ev); }
+  return { ok: true };
+}
+function joinToast(r) {
+  if (r.ok) return { text: 'Signed in. Your save is loaded.', icon: '🔗', kind: 'good' };
+  if (r.why === 'offline') return { text: 'Could not reach the cloud. Open the app from your Cloudflare link and check your connection.', icon: '⚠️', kind: 'bad', ms: 6000 };
+  return { text: 'Could not load a save for that code. On your other device, open Settings and show the sign-in QR again.', icon: '⚠️', kind: 'bad', ms: 7000 };
+}
+const ALREADY_IN = { text: 'This device is already signed in to that save.', icon: '🔗' };
+// A device that already has a game asks before it gets replaced
+function askSwitch(code) {
+  confirmSheet('Switch to this save?', 'This device will load the save from your other device. The game on this device now gets replaced.', 'Switch save', async () => {
+    const r = await joinSave(code); if (r.ok) closeSheet(true); toast(joinToast(r));
+  });
+}
+// Called at startup when the app was opened from a scanned sign-in link. Returns true if a save was loaded.
+async function bootJoin(code) {
+  const later = fn => setTimeout(fn, 700);
+  const clearHash = () => { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) { /* ignore */ } };
+  if (code === S.settings.sync.code) { clearHash(); later(() => toast(ALREADY_IN)); return false; }
+  if (!BACKEND.online) { later(() => toast({ text: 'Could not reach the cloud to sign in. Check your connection, then reload this page.', icon: '⚠️', kind: 'bad', ms: 7000 })); return false; }
+  clearHash();
+  if (S.meta.onboarded) { later(() => askSwitch(code)); return false; }
+  const r = await joinSave(code, true);
+  later(() => toast(joinToast(r)));
+  return r.ok;
+}
+
+// Show the code: makes sure the cloud has the latest save, then draws the QR
+function qrSheetBody() {
+  return `<div class="qr-card is-saving" id="qr-card"><div class="qr-box" id="qr-box"></div></div>
+  <p class="qr-status" id="qr-status" role="status">Saving your latest progress...</p>
+  <ol class="qr-steps">
+    <li>Open your phone's camera, point it at this code and tap the link.</li>
+    <li>Add the app to your Home Screen. If it opens to a new game there, tap <b>I already have a save</b>, then <b>Scan QR code</b>.</li>
+  </ol>
+  <div class="btn-row mid"><button class="btn sm" data-act="qr-copy">Copy link</button><button class="btn sm" data-act="qr-retry" id="qr-retry" hidden>Try again</button></div>
+  <p class="hint mid">This code opens your save. Only scan it with your own devices.</p>`;
+}
+function setQrState(state, text) {
+  const card = document.getElementById('qr-card'), st = document.getElementById('qr-status'), retry = document.getElementById('qr-retry');
+  if (!card || !st) return;
+  card.classList.toggle('is-saving', state === 'saving');
+  st.className = 'qr-status' + (state === 'ready' ? ' ok' : state === 'error' ? ' bad' : '');
+  st.textContent = text || (state === 'ready' ? 'Ready. Scan it with your other device.' : state === 'error' ? 'Could not save to the cloud, so this code might load older progress. Check your connection and try again.' : 'Saving your latest progress...');
+  if (retry) retry.hidden = state !== 'error';
+}
+async function qrSync() {
+  setQrState('saving');
+  if (!S.settings.sync.on) { S.settings.sync.on = true; save(true); const t = document.querySelector('[data-set="settings.sync.on"]'); if (t) t.checked = true; }
+  for (let i = 0; i < 40 && _pushing; i++) await new Promise(r => setTimeout(r, 150));
+  setQrState(await syncPush() ? 'ready' : 'error');
+}
+ACT['qr-show'] = async () => {
+  if (!BACKEND.online) { toast({ text: 'Sign-in QR needs the Cloudflare backend. Open the app from your workers.dev link.', icon: '⚠️', kind: 'bad', ms: 5000 }); return; }
+  ensureSyncCode();
+  openSheet({ title: '📱 Sign in on another device', cls: 'qr-sheet', body: qrSheetBody() });
+  try {
+    await loadScript('js/qr.js');
+    const box = document.getElementById('qr-box');
+    if (box) box.innerHTML = QR.svg(joinLink(), { ecl: 'M', dark: '#0F0D24', light: '#FFFFFF', label: 'Sign-in QR code' });
+  } catch (e) { setQrState('error', 'Could not load the QR code. Check your connection and try again.'); return; }
+  qrSync();
+};
+ACT['qr-retry'] = () => { if (document.querySelector('#qr-box svg')) qrSync(); else { closeSheet(); ACT['qr-show'](); } };
+ACT['qr-copy'] = async () => {
+  const link = joinLink(); let ok = false;
+  try { await navigator.clipboard.writeText(link); ok = true; } catch (e) {
+    const t = document.createElement('textarea'); t.value = link; t.setAttribute('readonly', ''); t.style.cssText = 'position:fixed;opacity:0';
+    document.body.appendChild(t); t.select(); try { ok = document.execCommand('copy'); } catch (er) { /* ignore */ } t.remove();
+  }
+  toast({ text: ok ? 'Sign-in link copied. Keep it to yourself.' : 'Could not copy. Use the save code instead.', icon: '📋' });
+};
+
+// Scan the code: live camera, with BarcodeDetector where the browser has it and jsQR everywhere else
+ACT['qr-scan'] = () => {
+  const st = { stream: null, raf: 0, done: false, det: null, busy: false, last: 0, warned: 0, canvas: null, ctx: null };
+  openSheet({ title: '📷 Scan sign-in code', cls: 'scan-sheet', body: `<div class="scan-view" id="scan-view"><video id="scan-video" playsinline muted autoplay></video><div class="scan-frame" aria-hidden="true"><i></i><i></i><i></i><i></i></div></div>
+    <p class="scan-msg" id="scan-msg" role="status">Starting the camera...</p>
+    <p class="hint mid">On your other device: Settings, Cloud sync and email, Show sign-in QR.</p>
+    <div class="btn-row mid"><label class="btn sm ghost">Use a photo instead<input type="file" accept="image/*" hidden id="scan-file"></label></div>`,
+    onClose: () => stopScan(st),
+    mount: sh => { const f = sh.querySelector('#scan-file'); f.addEventListener('change', () => { const file = f.files[0]; f.value = ''; scanPhoto(st, file); }); startScan(st); } });
+};
+function scanMsg(st, t) { const m = document.getElementById('scan-msg'); if (m && !st.done) m.textContent = t; }
+function jsqrFn() { const j = window.jsQR; return typeof j === 'function' ? j : (j && typeof j.default === 'function' ? j.default : null); }
+async function barcodeDetector() {
+  try { if (!('BarcodeDetector' in window)) return null; const f = await BarcodeDetector.getSupportedFormats(); return f.includes('qr_code') ? new BarcodeDetector({ formats: ['qr_code'] }) : null; } catch (e) { return null; }
+}
+async function startScan(st) {
+  st.det = await barcodeDetector();
+  if (!st.det) loadScript('vendor/jsQR.js').catch(() => scanMsg(st, 'Could not load the scanner. Check your connection, or paste the code instead.'));
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) { scanMsg(st, 'This browser cannot use the camera here. Use a photo instead, or paste the code.'); return; }
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 } } }); }
+  catch (e) { scanMsg(st, e && e.name === 'NotAllowedError' ? 'Camera access is off for this app. Turn it on in your browser or phone settings, or use a photo instead.' : 'Could not open the camera. Use a photo instead, or paste the code.'); return; }
+  if (st.done) { stream.getTracks().forEach(t => t.stop()); return; }
+  st.stream = stream;
+  const v = document.getElementById('scan-video'); if (!v) { stopScan(st); return; }
+  v.srcObject = stream;
+  try { await v.play(); } catch (e) { /* muted inline video is allowed to autoplay */ }
+  scanMsg(st, 'Point the camera at the QR code.');
+  const loop = () => {
+    if (st.done) return;
+    st.raf = requestAnimationFrame(loop);
+    const now = performance.now(); if (st.busy || now - st.last < 150) return;
+    st.last = now; st.busy = true;
+    decodeFrame(st, v).then(t => { st.busy = false; if (t && !st.done) onScanText(st, t); }, () => { st.busy = false; });
+  };
+  loop();
+}
+async function decodeFrame(st, v) {
+  if (!v.videoWidth || v.readyState < 2) return null;
+  if (st.det) {
+    try { const r = await st.det.detect(v); return r && r.length ? r[0].rawValue : null; }
+    catch (e) { st.det = null; loadScript('vendor/jsQR.js').catch(() => { /* message shown on next frame */ }); return null; }
+  }
+  const dec = jsqrFn(); if (!dec) return null;
+  // Read the centre square (what the viewfinder shows), scaled to at most 640px for speed
+  const vw = v.videoWidth, vh = v.videoHeight, side = Math.min(vw, vh), n = Math.min(side, 640);
+  if (!st.canvas) { st.canvas = document.createElement('canvas'); st.ctx = st.canvas.getContext('2d', { willReadFrequently: true }); }
+  if (st.canvas.width !== n) { st.canvas.width = n; st.canvas.height = n; }
+  st.ctx.drawImage(v, (vw - side) / 2, (vh - side) / 2, side, side, 0, 0, n, n);
+  const r = dec(st.ctx.getImageData(0, 0, n, n).data, n, n, { inversionAttempts: 'dontInvert' });
+  return r ? r.data : null;
+}
+async function onScanText(st, text) {
+  const code = parseJoin(text);
+  if (!code) { if (Date.now() - st.warned > 2500) { st.warned = Date.now(); scanMsg(st, 'That QR code is not an IRL Online sign-in code.'); } return; }
+  scanMsg(st, 'Code found. Signing in...');
+  stopScan(st);
+  const view = document.getElementById('scan-view'); if (view) view.classList.add('found');
+  SFX.achieve(); buzz(25);
+  if (code === S.settings.sync.code) { closeSheet(true); toast(ALREADY_IN); return; }
+  if (S.meta.onboarded) { closeSheet(); askSwitch(code); return; }
+  const r = await joinSave(code);
+  if (r.ok) closeSheet(true); else closeSheet();
+  toast(joinToast(r));
+}
+function stopScan(st) {
+  st.done = true; cancelAnimationFrame(st.raf);
+  if (st.stream) { st.stream.getTracks().forEach(t => t.stop()); st.stream = null; }
+}
+async function scanPhoto(st, file) {
+  if (!file) return;
+  scanMsg(st, 'Reading the photo...');
+  let text = null;
+  try {
+    await loadScript('vendor/jsQR.js');
+    const dec = jsqrFn(); if (!dec) throw new Error('scanner unavailable');
+    const url = URL.createObjectURL(file);
+    try {
+      const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('bad image')); i.src = url; });
+      for (const max of [1000, 1600, 640]) {
+        const sc = Math.min(1, max / Math.max(img.naturalWidth, img.naturalHeight)), w = Math.max(1, Math.round(img.naturalWidth * sc)), h = Math.max(1, Math.round(img.naturalHeight * sc));
+        const c = document.createElement('canvas'); c.width = w; c.height = h; const ctx = c.getContext('2d'); ctx.drawImage(img, 0, 0, w, h);
+        const r = dec(ctx.getImageData(0, 0, w, h).data, w, h, { inversionAttempts: 'attemptBoth' });
+        if (r && r.data) { text = r.data; break; }
+      }
+    } finally { URL.revokeObjectURL(url); }
+  } catch (e) { scanMsg(st, 'Could not read that photo. Try another one, or paste the code.'); return; }
+  if (text) onScanText(st, text); else scanMsg(st, 'No QR code found in that photo. Get the whole code in the frame and try again.');
+}
 ACT['email-test'] = async (el) => {
   if (!BACKEND.online) { toast({ text: 'Emails need the Cloudflare backend. See the README.', kind: 'bad' }); return; }
   if (!S.settings.email.to) { toast({ text: 'Add your email address first.', kind: 'bad' }); return; }
@@ -99,7 +297,7 @@ ACT['reset'] = () => confirmSheet('Reset everything?', 'This wipes your characte
 const OB = { step: 0, name: '', avatar: '🦊', classId: 'scholar', wake: '07:30', bed: '23:30', rest: [0, 6], legends: [] };
 function obBody() {
   const s = OB.step; const dots = `<div class="ob-dots">${[0, 1, 2, 3, 4, 5].map(i => `<i class="${i === s ? 'on' : i < s ? 'done' : ''}"></i>`).join('')}</div>`;
-  if (s === 0) return `<div class="ob ob-splash"><div class="logo-mark" aria-hidden="true"><span>IRL</span></div><h1 class="ob-title">IRL Online</h1><p class="ob-sub">Your life is the game. Every real thing you do earns XP, loot and levels. Miss a day and you respawn. No shame, just the next quest.</p><button class="btn gold wide big" data-act="ob-next">Create your character</button>${BACKEND.online ? '<button class="btn ghost wide" data-act="ob-link">I already have a save code</button>' : ''}</div>`;
+  if (s === 0) return `<div class="ob ob-splash"><div class="logo-mark" aria-hidden="true"><span>IRL</span></div><h1 class="ob-title">IRL Online</h1><p class="ob-sub">Your life is the game. Every real thing you do earns XP, loot and levels. Miss a day and you respawn. No shame, just the next quest.</p><button class="btn gold wide big" data-act="ob-next">Create your character</button>${BACKEND.online ? '<button class="btn ghost wide" data-act="ob-link">I already have a save</button>' : ''}</div>`;
   if (s === 1) return `<div class="ob">${dots}<h2>Who's playing?</h2><div class="field"><label for="ob-name">Your name</label><input id="ob-name" type="text" maxlength="30" value="${esc(OB.name)}" placeholder="Name or gamertag" autocomplete="nickname"></div><div class="field"><label>Pick an avatar</label><div class="emoji-pick big" id="ob-ava">${DATA.avatars.map(a => `<button class="chip ${a === OB.avatar ? 'on' : ''}" data-act="ob-ava" data-v="${a}" aria-label="${a}">${a}</button>`).join('')}</div></div><button class="btn gold wide big" data-act="ob-next">Next</button></div>`;
   if (s === 2) return `<div class="ob">${dots}<h2>Choose your class</h2><p class="muted">This loads a starter routine. You can change any of it later.</p><div class="class-grid">${DATA.classOrder.map(id => { const c = DATA.classes[id]; return `<button class="class-card ${OB.classId === id ? 'on' : ''}" data-act="ob-class" data-v="${id}"><span class="cc-ic">${c.icon}</span><b>${c.name}</b><span>${c.sub}</span><small>${c.desc}</small></button>`; }).join('')}</div><button class="btn gold wide big" data-act="ob-next">Next</button></div>`;
   if (s === 3) return `<div class="ob">${dots}<h2>Your rhythm</h2><div class="field-row"><div class="field"><label for="ob-wake">I want to wake up at</label><input id="ob-wake" type="time" value="${OB.wake}"></div><div class="field"><label for="ob-bed">and sleep by</label><input id="ob-bed" type="time" value="${OB.bed}"></div></div>

@@ -56,7 +56,7 @@ async function syncPull(adopt) {
     const remote = r.state; if (remote.v !== 1) return false;
     if ((r.rev || 0) <= (S.meta.rev || 0) && !adopt) return true;
     const keepSync = { code: S.settings.sync.code, on: true, last: Date.now() };
-    const merged = (adopt && !S.meta.onboarded) ? remote : mergeState(S, remote);
+    const merged = (adopt === 'replace' || (adopt && !S.meta.onboarded)) ? remote : mergeState(S, remote);
     S = fillDefaults(merged, defaultState());
     S.settings.sync = keepSync; S.meta.rev = r.rev || 0; S.meta.onboarded = true;
     save(true); render();
@@ -143,6 +143,10 @@ function wireEvents() {
     else { tick(); render(); if (S && S.settings.sync.on && Date.now() - (S.settings.sync.last || 0) > 60000) syncPull(); }
   });
   addEventListener('pagehide', () => flushSave());
+  addEventListener('hashchange', async () => { // a sign-in link opened in a tab that already runs the app
+    const code = parseJoin(location.hash); if (!code) return;
+    if (await bootJoin(code)) { if (window._ob) window._ob.close(); const ev = rollover(); renderNow(); handleRolloverEvents(ev); }
+  });
   let _rz = 0; addEventListener('resize', () => { clearTimeout(_rz); _rz = setTimeout(() => { if (UI.tab === 'stats') render(); }, 250); }, { passive: true });
 
   on('award', onAward); on('levelup', onLevelUp); on('achievement', onAchievement); on('trophy', onTrophy);
@@ -226,7 +230,9 @@ async function boot() {
   FX.init(); initChartTips(); wireEvents();
   document.getElementById('fab').addEventListener('click', () => ACT.fab());
   await detectBackend();
-  if (S.settings.sync.on && S.settings.sync.code) await syncPull();
+  const joinCode = parseJoin(location.hash); // opened from a scanned sign-in QR
+  const joined = joinCode ? await bootJoin(joinCode) : false;
+  if (!joined && S.settings.sync.on && S.settings.sync.code) await syncPull();
   if (!S.meta.onboarded) { renderNow(); openOnboarding(); }
   else { const ev = rollover(); renderNow(); handleRolloverEvents(ev); }
   document.body.classList.add('ready');

@@ -75,7 +75,9 @@ Resend's free test sender (`onboarding@resend.dev`) can only email the address y
 
 ### 4. Use it on more than one device (optional)
 
-Turn on **Sync across devices** in Settings and copy your **save code**. On the other device, open the app, go to **Settings**, then **Link to an existing save**, and paste the code. Treat the code like a password.
+In **Settings**, under **Cloud sync and email**, tap **Show sign-in QR**. Point your phone's camera at the code and tap the link, and your save opens there. On iPhone the Home Screen app keeps its own storage, so if it opens to a new game, tap **I already have a save**, then **Scan QR code**. You can also copy the **save code** and paste it under **Sign in to an existing save**. Treat the QR and the code like a password.
+
+The camera scanner uses [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0, license in `public/vendor/jsQR-LICENSE.txt`). The QR codes themselves are drawn by `public/js/qr.js`, which has no dependencies.
 
 ---
 
@@ -93,6 +95,8 @@ public/                 The app (no build step, plain HTML, CSS and JavaScript)
   js/view-*.js          The five screens plus Settings and onboarding
   js/email.js           Email templates (shared by the app and the Worker)
   js/app.js             Boot, events, reminders, cloud sync
+  js/qr.js              QR code maker for the sign-in code (loaded on demand)
+  vendor/jsQR.js        QR scanner library (loaded only when you scan)
   sw.js                 Offline support
 src/worker.js           Cloudflare Worker: saves, emails, AI
 wrangler.jsonc          Cloudflare config

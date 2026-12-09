@@ -1,7 +1,7 @@
 /* IRL Online service worker: instant loads and offline play.
    Shell files are served from cache and refreshed in the background,
    so edits you push show up after one reload. Bump VERSION to force a clean update. */
-const VERSION = 'irl-online-v1.0.0';
+const VERSION = 'irl-online-v1.1.0';
 const FONT_CACHE = 'irl-fonts-v1';
 const SHELL = [
   './', 'index.html', 'css/app.css', 'manifest.webmanifest',
