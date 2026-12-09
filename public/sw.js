@@ -1,17 +1,28 @@
 /* IRL Online service worker: instant loads and offline play.
    Shell files are served from cache and refreshed in the background,
-   so edits you push show up after one reload. Bump VERSION to force a clean update. */
-const VERSION = 'irl-online-v1.1.0';
+   so edits you push show up after one reload. Bump VERSION to force a clean update.
+   Page loads are cached under the app's root URL, never under index.html: Cloudflare answers
+   /index.html with a redirect to /, and browsers refuse a redirected response for a page load. */
+const VERSION = 'irl-online-v1.1.1';
 const FONT_CACHE = 'irl-fonts-v1';
+// These versions cached that redirect and broke every reload, so a new version replaces them at once
+const BROKEN = ['irl-online-v1.0.0', 'irl-online-v1.1.0'];
 const SHELL = [
-  './', 'index.html', 'css/app.css', 'manifest.webmanifest',
+  './', 'css/app.css', 'manifest.webmanifest',
   'js/data.js', 'js/core.js', 'js/fx.js', 'js/charts.js', 'js/email.js', 'js/ui.js',
   'js/view-today.js', 'js/view-quests.js', 'js/view-hero.js', 'js/view-world.js', 'js/view-stats.js', 'js/view-settings.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 
+// A response that went through a redirect cannot answer a page load, so copy it into a plain one
+const plain = res => (res && res.redirected) ? new Response(res.body, { status: res.status, statusText: res.statusText, headers: res.headers }) : res;
+
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(VERSION).then(c => c.addAll(SHELL)));
+  e.waitUntil((async () => {
+    const cache = await caches.open(VERSION);
+    await cache.addAll(SHELL);
+    if ((await caches.keys()).some(k => BROKEN.includes(k))) self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', e => {
@@ -37,15 +48,18 @@ self.addEventListener('fetch', e => {
     return;
   }
   if (url.origin !== location.origin) return;
-  const key = req.mode === 'navigate' ? new Request(new URL('index.html', self.registration.scope).href) : req;
+  const nav = req.mode === 'navigate';
+  const key = nav ? self.registration.scope : req; // every page load gets the app shell at the root URL
   e.respondWith((async () => {
     const cache = await caches.open(VERSION);
-    const hit = await cache.match(key, { ignoreSearch: req.mode === 'navigate' });
-    const refresh = fetch(req.mode === 'navigate' ? key : req, { cache: 'no-cache' }).then(res => {
-      if (res && res.ok && res.type === 'basic') cache.put(key, res.clone());
-      return res;
+    const hit = await cache.match(key, { ignoreSearch: nav });
+    const refresh = fetch(key, { cache: 'no-cache' }).then(res => {
+      if (!res || !res.ok || res.type !== 'basic') return res;
+      const good = plain(res);
+      cache.put(key, good.clone());
+      return good;
     }).catch(() => null);
-    if (hit) { e.waitUntil(refresh); return hit; }
+    if (hit) { e.waitUntil(refresh); return plain(hit); }
     const res = await refresh;
     return res || new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } });
   })());

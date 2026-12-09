@@ -5,7 +5,7 @@
    - Workers AI: read a schedule from a photo, shatter a task into steps */
 import '../public/js/email.js';
 
-const VERSION = '1.1.0';
+const VERSION = '1.1.1';
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 const CODE_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const REGISTRY = '__registry__';
@@ -22,6 +22,9 @@ const hm = s => { const p = String(s || '0:0').split(':').map(Number); return (p
 export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
+    // Cloudflare redirects /index.html to /. Service workers from versions 1.0.0 and 1.1.0 cached that
+    // redirect and then failed every page load, so answer it directly and they repair their cache.
+    if (url.pathname === '/index.html') return env.ASSETS.fetch(new Request(new URL('/', url), req));
     if (!url.pathname.startsWith('/api/')) return env.ASSETS.fetch(req);
     try { return await api(req, env, ctx, url); }
     catch (e) { return json({ ok: false, error: String((e && e.message) || e).slice(0, 300) }, 500); }
