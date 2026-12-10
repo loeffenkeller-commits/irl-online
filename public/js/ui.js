@@ -20,7 +20,62 @@ const ICON = {
   chevron: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>',
   play: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5l12 7-12 7z"/></svg>',
   pause: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg>',
-  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>'
+  trash: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  water: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5c3.2 4 6 7.2 6 10.5a6 6 0 0 1-12 0c0-3.3 2.8-6.5 6-10.5z"/><path d="M9.2 14.5a2.9 2.9 0 0 0 2.6 2.8"/></svg>',
+  steps: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7.6 3.8c1.8 0 2.7 2 2.7 4.3S9.4 12.6 7.7 12.6 5 10.5 5 8.2s.8-4.4 2.6-4.4zM5.6 15.3l4.1-.5.3 2.4a2 2 0 0 1-4 .6zM16.4 7c1.8 0 2.6 2.3 2.6 4.5s-1 4.4-2.6 4.4-2.7-2.2-2.7-4.4S14.6 7 16.4 7zM14.1 18.6l4.1-.5.2 1.6a2 2 0 0 1-4 .5z"/></svg>',
+  meal: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 3v8M5 3v5a2 2 0 0 0 4 0V3M7 11v10M17 3c-2 1.2-3 3.6-3 6.6 0 1.6.9 2.6 3 2.6V21"/></svg>',
+  moon: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg>',
+  smile: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 14.2a4.5 4.5 0 0 0 7 0M9.2 9.6h.01M14.8 9.6h.01"/></svg>',
+  heart: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7.2a4.3 4.3 0 0 1 7.5 2.6C19.5 15.4 12 20 12 20z"/></svg>',
+  target: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.6"/><circle cx="12" cy="12" r=".9"/></svg>',
+  calendar: '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M14 14h2M8 17h2"/></svg>',
+  trophy: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H4.6a3.2 3.2 0 0 0 3.6 4.2M16 6h3.4a3.2 3.2 0 0 1-3.6 4.2M12 13v4M8.5 20.5h7M9.5 17h5v3.5h-5z"/></svg>',
+  skull: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5a7.5 7.5 0 0 0-7.5 7.5c0 2.5 1.2 4.2 3 5.3V19a1.5 1.5 0 0 0 1.5 1.5h6a1.5 1.5 0 0 0 1.5-1.5v-2.7c1.8-1.1 3-2.8 3-5.3A7.5 7.5 0 0 0 12 3.5z"/><circle cx="9" cy="11.5" r="1.7"/><circle cx="15" cy="11.5" r="1.7"/><path d="M11 15.8h2"/></svg>',
+  flag: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4M5 4.6c4.5-2.2 7.5 2.2 14 0v9c-6.5 2.2-9.5-2.2-14 0"/></svg>',
+  bulb: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.6 10.8c.7.6 1.1 1.4 1.1 2.2h5c0-.8.4-1.6 1.1-2.2A6 6 0 0 0 12 3z"/></svg>',
+  flame: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21c-3.9 0-6.5-2.6-6.5-6.2 0-3.5 2.6-5.4 3.7-8.8.9 1.7 1.6 2.7 3 3.4.6-2.8 1.4-4.8 1.3-6.4 3 2.4 5 6.2 5 10 0 4.6-2.7 8-6.5 8z"/></svg>',
+  buoy: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="3.6"/><path d="M5.9 5.9l3.6 3.6M14.5 14.5l3.6 3.6M18.1 5.9l-3.6 3.6M9.5 14.5l-3.6 3.6"/></svg>',
+  sunrise: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 3.5V8M4.6 9.4l2 1.6M19.4 9.4l-2 1.6M7.5 21h9"/></svg>',
+  sun: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2.5M12 19v2.5M2.5 12H5M19 12h2.5M5.3 5.3l1.8 1.8M16.9 16.9l1.8 1.8M5.3 18.7l1.8-1.8M16.9 7.1l1.8-1.8"/></svg>',
+  sunset: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17h18M6.5 17a5.5 5.5 0 0 1 11 0M12 3v5.5M9.4 6l2.6 2.6L14.6 6M5.5 20.5h13"/></svg>',
+  spark: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3.5l1.8 5.2 5.2 1.8-5.2 1.8L11 17.5l-1.8-5.2L4 10.5l5.2-1.8zM18.5 15l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></svg>',
+  wheel: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="1.8"/><path d="M12 3.5v6.7M12 13.8v6.7M3.5 12h6.7M13.8 12h6.7M6 6l4.7 4.7M13.3 13.3L18 18M18 6l-4.7 4.7M10.7 13.3L6 18"/></svg>',
+  seed: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21v-8M12 13c0-4.2 3-7.2 8-7.2 0 4.6-3 7.2-8 7.2zM12 15.5c0-3.2-2.2-5.7-7-5.7 0 3.6 2.5 5.7 7 5.7z"/></svg>',
+  tent: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 20L12 4l9 16zM12 4v16M9 20l3-5.5 3 5.5M2 20h20"/></svg>',
+  info: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.2M12 7.8h.01"/></svg>',
+  clock: '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>',
+  loop: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.5 12a7.5 7.5 0 0 1 13-5.1L20 9.5M20 4.5v5h-5M19.5 12a7.5 7.5 0 0 1-13 5.1L4 14.5M4 19.5v-5h5"/></svg>',
+  hand: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V11M11 10V4a1.5 1.5 0 0 1 3 0v6M14 10V5.5a1.5 1.5 0 0 1 3 0V13c0 4.5-2.5 7.5-6.2 7.5-2.6 0-4-1.4-5.4-3.6L3.6 14a1.6 1.6 0 0 1 2.6-1.8L8 14"/></svg>',
+  skip: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l9 7-9 7zM18 5v14"/></svg>',
+  undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
+  hammer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5l3 3M12 4l6.5 6.5-2.5 2.5L9.5 6.5zM11 11l-7 7a1.4 1.4 0 0 0 2 2l7-7"/></svg>',
+  pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3"/></svg>',
+  candle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 10h6v10.5H9zM12 10V7.5"/><path d="M12 2.8c1.4 1.6 2 2.7 2 3.6a2 2 0 0 1-4 0c0-.9.6-2 2-3.6z"/></svg>'
+};
+/* An interface icon at text size (class "ic"). Content icons such as quest emoji stay emoji. */
+function ic(name) { return (ICON[name] || '').replace('<svg ', '<svg class="ic" '); }
+const BLOCK_IC = { morning: 'sunrise', day: 'sun', evening: 'sunset', night: 'moon', anytime: 'spark' };
+
+/* ---------- drawers: collapsible sections that remember their state on this device ---------- */
+const DRAWER_KEY = 'irl-drawers';
+let DRAWERS = {};
+try { DRAWERS = JSON.parse(localStorage.getItem(DRAWER_KEY) || '{}') || {}; } catch (e) { DRAWERS = {}; }
+function drawerOpen(id, def) { return DRAWERS[id] != null ? !!DRAWERS[id] : !!def; }
+/* o: { icon, color, title, sub, sum, sumOk, body, open (default), cls } */
+function drawer(id, o) {
+  const open = drawerOpen(id, o.open);
+  return `<section class="drawer ${o.cls || ''} ${open ? 'open' : ''}" data-drawer="${id}" style="${o.color ? '--dc:' + o.color : ''}">
+    <button class="drawer-h" data-act="drawer" data-id="${id}" aria-expanded="${open}" aria-controls="dr-${id}"><span class="d-ic" aria-hidden="true">${ic(o.icon)}</span><span class="d-t"><b>${o.title}</b>${o.sub ? `<small>${o.sub}</small>` : ''}</span>${o.sum != null ? `<span class="d-sum ${o.sumOk ? 'ok' : ''}">${o.sum}</span>` : ''}<span class="chev ${open ? 'open' : ''}">${ICON.chevron}</span></button>
+    <div class="drawer-b" id="dr-${id}" ${open ? '' : 'hidden'}>${o.body}</div></section>`;
+}
+ACT['drawer'] = (el) => {
+  const id = el.dataset.id, box = el.closest('.drawer'); if (!box) return;
+  const open = !box.classList.contains('open');
+  DRAWERS[id] = open; try { localStorage.setItem(DRAWER_KEY, JSON.stringify(DRAWERS)); } catch (e) { /* ignore */ }
+  box.classList.toggle('open', open); el.setAttribute('aria-expanded', open);
+  const b = box.querySelector('.drawer-b'); if (b) b.hidden = !open;
+  const c = el.querySelector('.chev'); if (c) c.classList.toggle('open', open);
+  if (typeof SFX !== 'undefined' && SFX.tick) SFX.tick();
 };
 
 /* ---------- small components ---------- */
@@ -55,7 +110,7 @@ function vitalsNow() {
 /* ---------- HUD & dock ---------- */
 function renderHUD() {
   const el = document.getElementById('hud'); if (!el) return;
-  const v = vitalsNow(); const eff = activeEffects(); const rk = rankFor(S.hero.rating);
+  const v = vitalsNow(); const eff = activeEffects();
   const hpCls = v.hp < 30 ? 'low' : v.hp < 60 ? 'mid' : '';
   const pet = activePet();
   el.innerHTML = `
@@ -63,26 +118,28 @@ function renderHUD() {
       <button class="unit" data-act="go" data-tab="hero" data-sub="sheet" aria-label="Open character sheet">${portrait()}</button>
       <div class="unit-col">
         <div class="unit-name"><b class="uname">${esc(S.profile.name)}</b><span class="utitle">${esc(heroTitle())}</span></div>
-        <button class="meter hp ${hpCls}" data-act="hp-info" aria-label="Health ${v.hp} of 100"><span class="m-lab">HP</span><span class="m-track"><i style="width:${v.hp}%"></i></span><b>${v.hp}</b></button>
-        <button class="meter mp" data-act="checkin" aria-label="Energy ${v.energy == null ? 'not logged' : v.energy + ' of 5'}"><span class="m-lab">EN</span><span class="m-track"><i style="width:${v.energy == null ? 0 : v.energy * 20}%"></i></span><b>${v.energy == null ? '?' : v.energy + '/5'}</b></button>
+        <div class="meters">
+          <button class="meter hp ${hpCls}" data-act="hp-info" aria-label="Health ${v.hp} of 100"><span class="m-lab">HP</span><span class="m-track"><i style="width:${v.hp}%"></i></span><b>${v.hp}</b></button>
+          <button class="meter mp" data-act="checkin" aria-label="Energy ${v.energy == null ? 'not logged' : v.energy + ' of 5'}"><span class="m-lab">EN</span><span class="m-track"><i style="width:${v.energy == null ? 0 : v.energy * 20}%"></i></span><b>${v.energy == null ? '?' : v.energy}</b></button>
+        </div>
+      </div>
+      <div class="hud-cur">
+        <button class="cur" id="gold-counter" data-act="go" data-tab="hero" data-sub="shop" aria-label="${fmt(S.hero.gold)} gold, open shop"><i class="coin"></i>${fmt(S.hero.gold)}</button>
+        <button class="streak-pill ${S.hero.streak ? 'lit' : ''}" data-act="streak-info" aria-label="Streak ${S.hero.streak} days">${ic('flame')}${S.hero.streak}</button>
       </div>
       <button class="icon-btn" data-act="settings" aria-label="Settings">${ICON.gear}</button>
     </div>
-    <div class="hud-sub">
-      <button class="cur" id="gold-counter" data-act="go" data-tab="hero" data-sub="shop" aria-label="${fmt(S.hero.gold)} gold, open shop"><i class="coin"></i><b>${fmt(S.hero.gold)}</b></button>
-      <button class="cur" id="gem-counter" data-act="go" data-tab="hero" data-sub="shop" aria-label="${fmt(S.hero.gems)} gems"><i class="gem-ic"></i><b>${fmt(S.hero.gems)}</b></button>
-      <button class="streak-pill ${S.hero.streak ? 'lit' : ''}" data-act="streak-info" aria-label="Streak ${S.hero.streak} days">🔥<b>${S.hero.streak}</b></button>
-      <button class="rank-pill" data-act="go" data-tab="stats" style="--rc:${rk.color}" aria-label="Rank ${rk.full}, rating ${Math.round(S.hero.rating)}"><span class="rk-gem"></span>${rk.full}</button>
+    ${eff.length || pet ? `<div class="hud-sub">
       ${eff.map(e => `<button class="buff ${e.kind}" data-act="effect-info" data-id="${e.id}" aria-label="${esc(e.name)}">${e.icon}${e.until ? `<small>${Math.max(1, Math.round((e.until - Date.now()) / 60000))}m</small>` : ''}</button>`).join('')}
       ${pet ? `<span class="pet-follow" title="${esc(pet.name)}">${petDef(pet.species).icon}</span>` : ''}
-    </div>`;
+    </div>` : ''}`;
 }
 function renderDock() {
   const li = levelInfo(S.hero.xp);
   const restedPct = clamp(S.hero.rested / li.need, 0, 1 - li.pct);
   const xp = document.getElementById('xpbar');
   if (xp) xp.innerHTML = `<button class="xp-btn" data-act="xp-info" aria-label="Level ${li.level}, ${fmt(li.into)} of ${fmt(li.need)} XP">
-      <span class="xp-lv">Lv ${li.level}</span>
+      <span class="xp-lv">LV ${li.level}</span>
       <span class="xp-track"><i class="xp-fill" style="width:${(li.pct * 100).toFixed(2)}%"></i>${restedPct > 0 ? `<i class="xp-rested" style="left:${(li.pct * 100).toFixed(2)}%;width:${(restedPct * 100).toFixed(2)}%"></i>` : ''}<span class="xp-ticks"></span></span>
       <span class="xp-num">${fmt(li.into)}<small>/${fmt(li.need)}</small></span></button>`;
   const tabs = document.getElementById('tabs');
@@ -111,11 +168,16 @@ function hydrate(root) {
   if (typeof hydrateEvents === 'function') hydrateEvents(root);
 }
 function go(tab, sub) {
+  const changed = UI.tab !== tab || (sub && UI.sub[tab] !== sub);
   if (sub) UI.sub[tab] = sub;
-  const changed = UI.tab !== tab; UI.tab = tab;
+  const tabChanged = UI.tab !== tab; UI.tab = tab;
   try { sessionStorage.setItem('irl.tab', tab); } catch (e) { /* ignore */ }
-  renderNow();
-  if (changed) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+  const swap = () => { renderNow(); if (tabChanged) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); };
+  // Slide between screens where the browser supports it (Safari 18+, Chrome); instant otherwise or with reduced motion.
+  if (changed && document.startViewTransition && typeof motionOK === 'function' && motionOK() && !SHEETS.length) {
+    try { document.startViewTransition(swap); return; } catch (e) { /* fall through */ }
+  }
+  swap();
 }
 
 /* ---------- Sheets (bottom sheets / dialogs) ---------- */

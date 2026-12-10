@@ -101,8 +101,12 @@ async def main():
         await pa.wait_for_selector('#qr-status.ok', timeout=10000); await pa.wait_for_timeout(400)
         await pa.screenshot(path=f'{SHOTS}/qr-1-show.png')
         a = json.loads(await pa.evaluate(STATE_JS)); code = a['code']
-        png = await (await pa.query_selector('#qr-card')).screenshot(); open('/tmp/qr-card.png', 'wb').write(png)
-        link = decode_png(png)
+        link = None
+        for _ in range(6):  # the sheet may still be sliding in; try a few frames
+            png = await (await pa.query_selector('#qr-card')).screenshot(); open('/tmp/qr-card.png', 'wb').write(png)
+            link = decode_png(png)
+            if link: break
+            await pa.wait_for_timeout(400)
         check('QR on screen decodes to the sign-in link', link == BASE + '#join=' + code, link)
         check('save was pushed to the cloud before showing ready', code in VAULT and VAULT[code]['state']['profile']['name'] == 'Keller')
         check('sync switched on', a['on'])

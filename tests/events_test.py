@@ -45,7 +45,7 @@ async def main():
 
         await p.screenshot(path=f'{SH}/ev-01-today-sealed.png')
         check('Today shows the sealed draw card', await p.query_selector('.ev-sealed') is not None)
-        check('Today shows the Heart path card', await p.query_selector('.hp-mini') is not None)
+        check('Today shows the Heart path', await p.query_selector('[data-drawer=heart]') is not None)
 
         await p.click('.ev-sealed'); await p.wait_for_timeout(500)
         await p.screenshot(path=f'{SH}/ev-02-draw.png')

@@ -15,7 +15,7 @@ function questRow(q, rec, opt) {
   if (skipped) meta.push('<span class="qtag">skipped today</span>');
   if (opt.weekly) meta.push(`<span class="qtag ${opt.count >= q.times ? 'ok' : ''}">${opt.count}/${q.times} this week</span>`);
   const sub = !d && q.ifThen ? `<span class="qif">${esc(q.ifThen)}</span>` : '';
-  return `<div class="qrow ${d ? 'done' : ''} ${skipped ? 'skipped' : ''}" style="--c:${DATA.stats[q.stat].color}">
+  return `<div class="qrow ${d ? 'done' : ''} ${skipped ? 'skipped' : ''} ${d && UI.justDone === q.id ? 'just' : ''}" style="--c:${DATA.stats[q.stat].color}">
     <button class="qcheck" data-act="q-toggle" data-id="${q.id}" aria-pressed="${!!d}" aria-label="${d ? 'Undo' : 'Complete'}: ${esc(q.name)}">${ICON.check}</button>
     <button class="qmain" data-act="q-more" data-id="${q.id}" aria-label="More options for ${esc(q.name)}">
       <span class="qicon" aria-hidden="true">${q.icon}</span>
@@ -36,16 +36,34 @@ function nextUp() {
   return { q, sch, blk };
 }
 
-function upNextCard() {
-  const rec = dayRec(today());
+function gradeRing(sc, rest, pending) {
+  const C = 2 * Math.PI * 27, p = clamp(sc.score / 100, 0, 1), t = S.settings.streakMin / 100, a = t * 2 * Math.PI;
+  const x1 = 32 + 21 * Math.cos(a), y1 = 32 + 21 * Math.sin(a), x2 = 32 + 33 * Math.cos(a), y2 = 32 + 33 * Math.sin(a);
+  return `<span class="grade-ring ${rest ? 'rest' : pending ? 'pending' : ''}" role="img" aria-label="Grade ${sc.grade.g}, score ${sc.score} of 100"><svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="27" class="gr-bg"/>${p > 0 ? `<circle cx="32" cy="32" r="27" class="gr-fg" stroke-dasharray="${(p * C).toFixed(1)} ${C.toFixed(1)}"/>` : ''}${rest ? '' : `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" class="gr-thr"/>`}</svg><b>${rest ? '–' : sc.grade.g}</b></span>`;
+}
+function scoreFoot(sc, rest, pending) {
+  const late = nowMin() >= 18 * 60;
+  const word = rest ? 'Town day' : pending ? (late ? 'Not cleared yet' : `Clear at ${S.settings.streakMin}`) : 'Day cleared';
+  return `<button class="fc-score" data-act="score-info" aria-label="Today's score ${sc.score} of 100. Details"><span class="score-num">${sc.score}<small>/100</small></span>
+    <span class="score-track">${bar(sc.score / 100, 'score')}${rest ? '' : `<i class="thr" style="left:${S.settings.streakMin}%"></i>`}</span><span class="score-word">${word}</span>${ic('chevron')}</button>`;
+}
+function thenList(nu) {
+  const k = today(), rec = dayRec(k);
+  const more = questsForDay(k).filter(q => q.id !== nu.q.id && q.block === nu.q.block && !rec.done[q.id] && !(rec.skip && rec.skip[q.id])).slice(0, 2);
+  return more.length ? `<div class="fc-then">Then ${more.map(q => `<button data-act="q-more" data-id="${q.id}">${esc(q.name)}</button>`).join(', ')}</div>` : '';
+}
+/* The focus card: the one next thing. Today's score runs along the bottom; tap it for details. */
+function focusCard() {
+  const k = today(), sc = computeScore(k), rest = isRest(k), pending = !rest && sc.score < S.settings.streakMin;
+  const ring = gradeRing(sc, rest, pending), foot = scoreFoot(sc, rest, pending), gc = sc.grade.color;
+  let extra = '';
   if (S.focus.active) {
     const f = S.focus.active; const left = Math.max(0, f.minutes * 60000 - focusElapsed(f));
-    return `<section class="panel upnext focus-mini"><div class="un-k">Focus run in progress</div><div class="un-main"><span class="un-ic">🕯️</span><div><b>${esc(f.label)}</b><p class="muted">${f.pausedAt ? 'Paused' : Math.ceil(left / 60000) + ' min left'}</p></div></div><div class="un-acts"><button class="btn gold" data-act="focus-open">Return to run</button></div></section>`;
+    extra += `<section class="focus mini"><div class="fc-top"><div class="fc-body"><div class="fc-k">${ic('clock')}Focus run in progress</div><div class="fc-q"><span class="fc-ic" aria-hidden="true">🕯️</span><div><p class="fc-name">${esc(f.label)}</p><p class="fc-sub">${f.pausedAt ? 'Paused' : Math.ceil(left / 60000) + ' min left'}</p></div></div></div></div><div class="fc-acts"><button class="btn gold" data-act="focus-open">Return to the run</button></div></section>`;
   }
-  let lau = '';
   if (S.laundry.run) {
     const r = S.laundry.run, st = LAUNDRY_STAGES[r.stage]; const left = r.endsAt ? Math.max(0, r.endsAt - Date.now()) : 0;
-    lau = `<section class="panel upnext laundry-mini"><div class="un-k">Laundry quest</div><div class="un-main"><span class="un-ic">${st.icon}</span><div><b>${st.name}</b><p class="muted">${r.endsAt ? (left > 0 ? Math.ceil(left / 60000) + ' min left' : 'Done. ' + st.next + '!') : st.next}</p></div></div><div class="un-acts"><button class="btn ${!r.endsAt || left <= 0 ? 'gold' : ''}" data-act="laundry-next">${r.stage === 0 ? 'Moved to dryer' : r.stage === 1 ? 'Took it out' : 'All put away'}</button></div></section>`;
+    extra += `<section class="focus mini laundry-mini"><div class="fc-top"><div class="fc-body"><div class="fc-k">${ic('loop')}Laundry quest</div><div class="fc-q"><span class="fc-ic" aria-hidden="true">${st.icon}</span><div><p class="fc-name">${st.name}</p><p class="fc-sub">${r.endsAt ? (left > 0 ? Math.ceil(left / 60000) + ' min left' : 'Done. ' + st.next + '!') : st.next}</p></div></div></div></div><div class="fc-acts"><button class="btn ${!r.endsAt || left <= 0 ? 'gold' : ''}" data-act="laundry-next">${r.stage === 0 ? 'Moved to dryer' : r.stage === 1 ? 'Took it out' : 'All put away'}</button></div></section>`;
   }
   const nu = nextUp();
   let schHtml = '';
@@ -54,49 +72,43 @@ function upNextCard() {
     schHtml = `<div class="un-sch"><span>${mins > 0 ? 'In ' + fmtDur(mins) : 'Now'}</span><b>${esc(nu.sch.title)}</b><span class="muted">${fmtTime(nu.sch.start)}${nu.sch.location ? ', ' + esc(nu.sch.location) : ''}</span></div>`;
   }
   if (!nu.q) {
-    const all = questsForDay(today()).length;
-    return lau + `<section class="panel upnext clear"><div class="un-k">Up next</div>${schHtml}<div class="un-main"><span class="un-ic">🏆</span><div><b>${all ? 'Every quest on today\'s list is done.' : 'No routine quests today.'}</b><p class="muted">${all ? 'Bounties and side quests are still worth XP. Or rest. You earned it.' : 'Add a few from the library in Quests.'}</p></div></div></section>`;
+    const all = questsForDay(k).length;
+    return extra + `<section class="focus clear upnext" style="--c:var(--vital);--gc:${gc}"><div class="fc-top"><div class="fc-body"><div class="fc-k">${ic('trophy')}${all ? 'Routine cleared' : 'Up next'}</div>${schHtml}
+      <div class="fc-q"><div><p class="fc-name">${all ? 'Every quest on today\'s list is done.' : 'No routine quests today.'}</p><p class="fc-sub">${all ? 'Bounties and side quests still pay XP. Or rest. You earned it.' : 'Add a few from the library in Quests.'}</p></div></div></div>${ring}</div>
+      ${all ? '<div class="fc-acts"></div>' : '<div class="fc-acts"><button class="btn gold" data-act="go" data-tab="quests" data-sub="routine">Build my routine</button></div>'}${foot}</section>`;
   }
-  const q = nu.q;
-  return lau + `<section class="panel upnext" style="--c:${DATA.stats[q.stat].color}">
-    <div class="un-k">Up next<span>${DATA.blocks[q.block].icon} ${DATA.blocks[q.block].name}</span></div>${schHtml}
-    <div class="un-main"><span class="un-ic">${q.icon}</span><div><b>${esc(q.name)}</b>${q.ifThen ? `<p class="qif">${esc(q.ifThen)}</p>` : ''}${q.tiny ? `<p class="muted">Tiny version: ${esc(q.tiny)}</p>` : ''}</div></div>
-    <div class="un-acts"><button class="btn gold" data-act="q-toggle" data-id="${q.id}">${ICON.check}Done</button>${q.tiny ? `<button class="btn" data-act="q-tiny" data-id="${q.id}">Tiny version</button>` : ''}<button class="btn ghost" data-act="focus-new" data-qid="${q.id}">${ICON.play}Focus</button></div>
-  </section>`;
+  const q = nu.q, blk = DATA.blocks[q.block] || DATA.blocks.anytime;
+  return extra + `<section class="focus upnext" style="--c:${DATA.stats[q.stat].color};--gc:${gc}">
+    <div class="fc-top"><div class="fc-body"><div class="fc-k">${ic(BLOCK_IC[q.block] || 'spark')}Up next, ${esc(blk.name.toLowerCase())}${q.time ? ', ' + fmtTime(q.time) : ''}</div>${schHtml}
+      <div class="fc-q"><span class="fc-ic" aria-hidden="true">${q.icon}</span><div><p class="fc-name">${esc(q.name)}</p>${q.ifThen ? `<p class="qif">${esc(q.ifThen)}</p>` : ''}${q.tiny ? `<p class="fc-sub">Tiny version: ${esc(q.tiny)}</p>` : ''}</div></div></div>${ring}</div>
+    <div class="fc-acts"><button class="btn gold" data-act="q-toggle" data-id="${q.id}">${ICON.check}Done<span class="px fc-xp">+${xpFor(q)}</span></button>${q.tiny ? `<button class="btn" data-act="q-tiny" data-id="${q.id}">${ic('hand')}Tiny</button>` : ''}<button class="btn" data-act="focus-new" data-qid="${q.id}" aria-label="Start a focus run on this">${ICON.play}</button></div>
+    ${thenList(nu)}${foot}</section>`;
 }
-
-function scoreCard() {
-  const k = today(), rec = dayRec(k), sc = computeScore(k), g = sc.grade, rest = isRest(k);
-  const rk = rankFor(S.hero.rating); const delta = Math.round(liveRating() - S.hero.rating);
-  const pending = !rest && sc.score < S.settings.streakMin; const late = nowMin() >= 18 * 60;
+ACT['score-info'] = () => {
+  const k = today(), rec = dayRec(k), sc = computeScore(k), rest = isRest(k), pending = !rest && sc.score < S.settings.streakMin;
+  const rk = rankFor(S.hero.rating), delta = Math.round(liveRating() - S.hero.rating), ng = !rest ? nextGradeHint(sc) : null;
   let hint;
   if (rest) hint = 'Town day. Streak and rating are paused, nothing counts against you. Anything you do still earns XP and gold.';
-  else if (sc.score < S.settings.streakMin) hint = `Reach ${S.settings.streakMin} to clear the day${S.hero.streak ? ' and grow your ' + S.hero.streak + '-day streak' : ' and start a streak'}.`;
+  else if (pending) hint = `Reach ${S.settings.streakMin} to clear the day${S.hero.streak ? ' and grow your ' + S.hero.streak + '-day streak' : ' and start a streak'}.`;
   else hint = 'Day cleared. Your streak is safe.';
-  const ng = !rest ? nextGradeHint(sc) : null;
-  const ngHtml = ng && ng.quests.length ? `<div class="score-next"><span>Next grade <b style="color:${ng.grade.color}">${ng.grade.g}</b> at ${ng.grade.min}:</span>${ng.quests.slice(0, 3).map(q => `<button class="hint-chip" data-act="q-more" data-id="${q.id}">${q.icon} ${esc(q.name)}</button>`).join('')}</div>` : '';
-  let deltaHtml = '';
-  if (!rest && delta > 0) deltaHtml = `<span class="up">▲ ${delta} today</span>`;
-  else if (!rest && delta < 0 && late) deltaHtml = `<span class="warn">▼ ${-delta} if the day ended now</span>`;
-  return `<section class="score-card ${rest ? 'rest' : ''} ${pending ? 'pending' : ''}" style="--gc:${g.color}">
-    <div class="grade" aria-label="Grade ${g.g}">${g.g}</div>
-    <div class="score-main">
-      <div class="score-top"><span class="score-num">${sc.score}<small>/100</small></span><span class="score-word">${rest ? 'Town day' : pending ? (late ? 'Not cleared yet' : 'In progress') : g.word}</span></div>
-      <div class="score-track">${bar(sc.score / 100, 'score')}${rest ? '' : `<i class="thr" style="left:${S.settings.streakMin}%" title="Clear line"></i>`}</div>
-      <p class="score-hint">${hint}</p>${ngHtml}
-      <button class="rank-line" data-act="go" data-tab="stats"><span class="rk-gem" style="--rc:${rk.color}"></span><b>${rk.full}</b><span>rating ${Math.round(S.hero.rating)}</span>${deltaHtml}${rec.survival ? '<span class="chip-survival">Survival mode</span>' : ''}</button>
-    </div>
-  </section>`;
-}
+  openSheet({ title: "Today's score", cls: 'score-sheet', body: `<div class="ss-top" style="--gc:${sc.grade.color}">${gradeRing(sc, rest, pending)}
+      <div class="big-stat"><b>${sc.score}<small>/100</small></b><span>${rest ? 'Town day' : pending ? 'In progress' : esc(sc.grade.word)}</span></div></div>
+    <p class="lead">${hint}</p>
+    ${ng && ng.quests.length ? `<h3 class="mini-h">Next grade, <span style="color:${ng.grade.color}">${ng.grade.g}</span>, at ${ng.grade.min}</h3><div class="qlist">${ng.quests.slice(0, 4).map(q => questRow(q, rec)).join('')}</div>` : ''}
+    <h3 class="mini-h">Rank</h3>
+    <button class="act-row" data-act="go" data-tab="stats"><span class="rk-gem" style="--rc:${rk.color}"></span><b>${rk.full}</b><span class="muted">rating ${Math.round(S.hero.rating)}</span>${ICON.chevron.replace('<svg ', '<svg class="ic" style="margin-left:auto" ')}</button>
+    ${!rest && delta ? `<p class="ss-delta ${delta > 0 ? 'up' : 'down'}">${delta > 0 ? '▲ Up ' + delta + ' today so far.' : '▼ Down ' + -delta + ' if the day ended now. Clearing it stops the drop.'}</p>` : ''}
+    ${rec.survival ? '<p class="hint">Survival mode is on: only the core quests count today.</p>' : ''}` });
+};
 
 function trackerBar() {
   const rec = dayRec(today()), st = S.settings, t = st.trackers, slots = [];
   const ring = (p) => `<svg class="ring" viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15.5" class="ring-bg"/>${p > 0 ? `<circle cx="18" cy="18" r="15.5" class="ring-fg" stroke-dasharray="${(clamp(p, 0, 1) * 97.4).toFixed(1)} 97.4"/>` : ''}</svg>`;
-  if (t.water) slots.push(`<div class="tslot water"><button class="tmain" data-act="water-add" aria-label="Add a cup of water, ${rec.water} of ${st.waterTarget}">${ring(rec.water / st.waterTarget)}<span class="t-ic">💧</span><b>${rec.water}<small>/${st.waterTarget}</small></b><span class="t-lab">Water</span></button>${rec.water ? '<button class="tminus" data-act="water-sub" aria-label="Remove a cup">−</button>' : ''}</div>`);
-  if (t.steps) slots.push(`<div class="tslot"><button class="tmain" data-act="steps" aria-label="Log steps">${ring(rec.steps / st.stepsTarget)}<span class="t-ic">👟</span><b>${rec.steps >= 1000 ? (rec.steps / 1000).toFixed(1) + 'k' : rec.steps}</b><span class="t-lab">Steps</span></button></div>`);
-  if (t.meals) slots.push(`<div class="tslot"><button class="tmain" data-act="meal" aria-label="Log a meal">${ring(rec.meals.length / 3)}<span class="t-ic">🍽️</span><b>${rec.meals.length}<small>/3</small></b><span class="t-lab">Meals</span></button></div>`);
-  if (t.sleep) slots.push(`<div class="tslot"><button class="tmain" data-act="checkin" aria-label="Log sleep">${ring(rec.sleep ? sleepScore(rec.sleep) : 0)}<span class="t-ic">😴</span><b>${rec.sleep ? rec.sleep.hours + 'h' : '?'}</b><span class="t-lab">Sleep</span></button></div>`);
-  if (t.mood) { const lm = rec.mood[rec.mood.length - 1]; slots.push(`<div class="tslot"><button class="tmain" data-act="checkin" aria-label="Check in mood and energy">${ring(lm ? lm.v / 5 : 0)}<span class="t-ic">${lm ? ['😣', '😕', '😐', '🙂', '😄'][lm.v - 1] : '🫥'}</span><b>${lm ? lm.v + '/5' : '?'}</b><span class="t-lab">Mood</span></button></div>`); }
+  if (t.water) slots.push(`<div class="tslot water"><button class="tmain" data-act="water-add" aria-label="Add a cup of water, ${rec.water} of ${st.waterTarget}">${ring(rec.water / st.waterTarget)}<span class="t-ic">${ic('water')}</span><b>${rec.water}<small>/${st.waterTarget}</small></b><span class="t-lab">Water</span></button>${rec.water ? '<button class="tminus" data-act="water-sub" aria-label="Remove a cup">−</button>' : ''}</div>`);
+  if (t.steps) slots.push(`<div class="tslot steps"><button class="tmain" data-act="steps" aria-label="Log steps">${ring(rec.steps / st.stepsTarget)}<span class="t-ic">${ic('steps')}</span><b>${rec.steps >= 1000 ? (rec.steps / 1000).toFixed(1) + 'k' : rec.steps}</b><span class="t-lab">Steps</span></button></div>`);
+  if (t.meals) slots.push(`<div class="tslot meals"><button class="tmain" data-act="meal" aria-label="Log a meal">${ring(rec.meals.length / 3)}<span class="t-ic">${ic('meal')}</span><b>${rec.meals.length}<small>/3</small></b><span class="t-lab">Meals</span></button></div>`);
+  if (t.sleep) slots.push(`<div class="tslot sleep"><button class="tmain" data-act="checkin" aria-label="Log sleep">${ring(rec.sleep ? sleepScore(rec.sleep) : 0)}<span class="t-ic">${ic('moon')}</span><b>${rec.sleep ? rec.sleep.hours + 'h' : '?'}</b><span class="t-lab">Sleep</span></button></div>`);
+  if (t.mood) { const lm = rec.mood[rec.mood.length - 1]; slots.push(`<div class="tslot mood"><button class="tmain" data-act="checkin" aria-label="Check in mood and energy">${ring(lm ? lm.v / 5 : 0)}<span class="t-ic">${lm ? ['😣', '😕', '😐', '🙂', '😄'][lm.v - 1] : ic('smile')}</span><b>${lm ? lm.v + '/5' : '?'}</b><span class="t-lab">Mood</span></button></div>`); }
   if (t.kcal && st.kcalTarget) slots.push(`<div class="tslot"><button class="tmain" data-act="meal" aria-label="Calories">${ring(rec.kcal / st.kcalTarget)}<span class="t-ic">🔥</span><b>${fmt(rec.kcal)}</b><span class="t-lab">kcal</span></button></div>`);
   if (t.protein && st.proteinTarget) slots.push(`<div class="tslot"><button class="tmain" data-act="meal" aria-label="Protein">${ring(rec.protein / st.proteinTarget)}<span class="t-ic">🥩</span><b>${fmt(rec.protein)}g</b><span class="t-lab">Protein</span></button></div>`);
   if (t.caffeine) slots.push(`<div class="tslot"><button class="tmain" data-act="caffeine" aria-label="Add a caffeinated drink">${ring(Math.min(1, rec.caffeine / 3))}<span class="t-ic">☕</span><b>${rec.caffeine}</b><span class="t-lab">Caffeine</span></button></div>`);
@@ -117,35 +129,49 @@ function blocksHtml() {
     const openDefault = b === cur || (b === 'anytime') || (!all && bi < ci);
     const open = UI.openBlocks[b] != null ? UI.openBlocks[b] : openDefault;
     return `<section class="block ${all ? 'cleared' : ''} ${b === cur ? 'current' : ''}">
-      <button class="block-h" data-act="block-toggle" data-b="${b}" aria-expanded="${open}"><span class="b-ic">${DATA.blocks[b].icon}</span><b>${DATA.blocks[b].name}</b>${b === cur ? '<span class="now-tag">now</span>' : ''}<span class="b-prog">${all ? 'Cleared' : done + '/' + list.length}</span><span class="b-bar">${bar(done / list.length, 'thin')}</span><span class="chev ${open ? 'open' : ''}">${ICON.chevron}</span></button>
+      <button class="block-h" data-act="block-toggle" data-b="${b}" aria-expanded="${open}"><span class="b-ic" aria-hidden="true">${ic(BLOCK_IC[b] || 'spark')}</span><b>${DATA.blocks[b].name}</b>${b === cur ? '<span class="now-tag">now</span>' : ''}<span class="b-prog">${all ? 'Cleared' : done + '/' + list.length}</span><span class="b-bar">${bar(done / list.length, 'thin')}</span><span class="chev ${open ? 'open' : ''}">${ICON.chevron}</span></button>
       ${open ? `<div class="qlist">${list.map(q => questRow(q, rec)).join('')}</div>` : ''}
     </section>`;
   }).join('');
 }
 
-function weeklyHtml() {
+function weeklyDrawer() {
   const k = today(), rec = dayRec(k); const ws = weeklies(); if (!ws.length) return '';
   const rows = ws.map(q => ({ q, n: weeklyCount(q.id, k) })).sort((a, b) => (a.n >= a.q.times) - (b.n >= b.q.times));
-  return `<section class="sec">${secH('This week', `<span class="muted">${rows.filter(r => r.n >= r.q.times).length}/${rows.length} done</span>`)}
-    <div class="qlist">${rows.map(r => questRow(r.q, rec, { weekly: true, count: r.n })).join('')}</div></section>`;
+  const done = rows.filter(r => r.n >= r.q.times).length;
+  return drawer('week', { icon: 'calendar', color: 'var(--mana)', title: 'This week', sub: done === rows.length ? 'All weekly quests done' : 'Weekly quests, any day works', sum: done + '/' + rows.length, sumOk: done === rows.length,
+    body: `<div class="qlist">${rows.map(r => questRow(r.q, rec, { weekly: true, count: r.n })).join('')}</div>` });
 }
-
-function bountiesHtml() {
+function bountiesDrawer() {
   const rec = dayRec(today()); const bs = todaysBounties();
   const done = bs.filter(b => rec.bountyDone[b.id]).length;
-  return `<section class="sec">${secH('Daily bounties', `<button class="btn sm ghost" data-act="bounty-reroll">${hasItem('reroll') ? 'Reroll (scroll)' : 'Reroll ' + goldTxt(25)}</button>`, done === 3 ? 'All three cleared. Bounty chest earned.' : 'Clear all three for a bonus chest.')}
-    <div class="qlist">${bs.map(b => { const d = rec.bountyDone[b.id]; return `<div class="qrow bounty ${d ? 'done' : ''}" style="--c:${DATA.stats[b.stat].color}"><button class="qcheck" data-act="bounty-done" data-id="${b.id}" aria-pressed="${!!d}" aria-label="Complete bounty: ${esc(b.text)}" ${d ? 'disabled' : ''}>${ICON.check}</button><div class="qmain static"><span class="qicon">${b.icon}</span><span class="qtext"><span class="qname">${esc(b.text)}</span><span class="qmeta">${statChip(b.stat)}${b.photo ? '<span class="qtag">photo</span>' : ''}</span></span><span class="qxp">+${d ? d.xp : b.xp}</span></div></div>`; }).join('')}</div></section>`;
+  return drawer('bounties', { icon: 'target', color: 'var(--warn)', open: true, title: 'Daily bounties', sub: done === 3 ? 'All three cleared. Bounty chest earned.' : 'Clear all three for a bonus chest', sum: done + '/3', sumOk: done === 3,
+    body: `<div class="qlist">${bs.map(b => { const d = rec.bountyDone[b.id]; return `<div class="qrow bounty ${d ? 'done' : ''}" style="--c:${DATA.stats[b.stat].color}"><button class="qcheck" data-act="bounty-done" data-id="${b.id}" aria-pressed="${!!d}" aria-label="Complete bounty: ${esc(b.text)}" ${d ? 'disabled' : ''}>${ICON.check}</button><div class="qmain static"><span class="qicon">${b.icon}</span><span class="qtext"><span class="qname">${esc(b.text)}</span><span class="qmeta">${statChip(b.stat)}${b.photo ? '<span class="qtag">photo</span>' : ''}</span></span><span class="qxp">+${d ? d.xp : b.xp}</span></div></div>`; }).join('')}</div>
+      <div class="drawer-tools"><span>New ones every day.</span><button class="btn sm ghost" data-act="bounty-reroll">${hasItem('reroll') ? 'Reroll (scroll)' : 'Reroll ' + goldTxt(25)}</button></div>` });
 }
-
-function winsHtml() {
+function winsDrawer() {
   const k = today(), rec = dayRec(k); const items = [];
   for (const id in rec.done) { const q = findQuest(id); const d = rec.done[id]; if (q) items.push({ at: d.at, icon: q.icon, text: q.name + (d.tiny ? ' (tiny)' : ''), xp: d.xp }); }
   rec.todos.forEach(id => { const q = S.todos.find(x => x.id === id); if (q && q.award) items.push({ at: q.doneAt, icon: q.icon, text: q.name, xp: q.award.xp }); });
   rec.wins.forEach(w => items.push({ at: w.at, icon: w.kind === 'reward' ? '🎁' : '🏅', text: w.text, xp: w.xp }));
   for (const id in rec.bountyDone) { const b = DATA.bounties.find(x => x.id === id); if (b) items.push({ at: rec.bountyDone[id].at, icon: b.icon, text: b.text, xp: rec.bountyDone[id].xp }); }
   items.sort((a, b) => b.at - a.at);
-  return `<section class="sec">${secH("Today's wins", '<button class="btn sm gold" data-act="win-new">' + ICON.plus + 'Log a win</button>', items.length ? items.length + ' things done today. Every one counts.' : 'Did something that was not on the list? Log it here.')}
-    ${items.length ? `<ol class="wins">${items.slice(0, 30).map(i => `<li><span class="w-ic">${i.icon}</span><span class="w-t">${esc(i.text)}</span><span class="w-at">${new Date(i.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>${i.xp ? `<b class="w-xp">+${i.xp}</b>` : ''}</li>`).join('')}</ol>` : ''}</section>`;
+  const xp = items.reduce((a, i) => a + (i.xp || 0), 0);
+  return drawer('wins', { icon: 'trophy', color: 'var(--gold)', title: "Today's wins", sub: items.length ? fmt(xp) + ' XP so far. Every one counts.' : 'Did something not on the list? Log it.', sum: items.length || '',
+    body: `${items.length ? `<ol class="wins">${items.slice(0, 30).map(i => `<li><span class="w-ic">${i.icon}</span><span class="w-t">${esc(i.text)}</span><span class="w-at">${new Date(i.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}</span>${i.xp ? `<b class="w-xp">+${i.xp}</b>` : ''}</li>`).join('')}</ol>` : ''}
+      <button class="btn sm gold" data-act="win-new" style="margin-top:10px">${ICON.plus}Log a win</button>` });
+}
+function heartDrawer() {
+  if (!S.heart || typeof heartRank !== 'function') return '';
+  const rk = heartRank(), wr = heartWeekReps(), goal = DATA.heart.repGoal, nx = heartNext();
+  return drawer('heart', { icon: 'heart', color: '#FF6FA8', title: 'Heart path', sub: esc(rk.name) + (nx ? ', next: ' + esc(nx.t) : ''), sum: Math.min(wr, goal) + '/' + goal, sumOk: wr >= goal,
+    body: `<p class="muted small" style="margin:0 0 8px">Social reps this week. Tap one when it happens.</p><div class="hpm-reps">${DATA.heart.reps.slice(0, 5).map(x => `<button class="chip" data-act="heart-rep" data-id="${x.id}" aria-label="Log: ${esc(x.name)}">${x.icon} ${esc(x.s)}</button>`).join('')}</div>
+      <button class="btn sm" data-act="go" data-tab="heart" style="margin-top:10px">Open the Heart path${ICON.chevron}</button>` });
+}
+function worldDrawer() {
+  const b = ensureBoss(), d = bossDef(), s = ensureSeason(), tier = seasonTier(), n = seasonClaimable();
+  return drawer('world', { icon: 'skull', color: 'var(--danger)', title: 'Boss and season', sub: b.defeated ? 'Boss defeated. Season tier ' + tier : esc(d.name) + ', ' + Math.round(100 * b.hp / b.max) + '% HP left', sum: n ? n + ' to claim' : 'Tier ' + tier, sumOk: !!n,
+    body: bossHtml() + seasonMini() });
 }
 
 function bossHtml() {
@@ -161,19 +187,19 @@ function seasonMini() {
 VIEWS.today = function () {
   const k = today(), rec = dayRec(k), rest = isRest(k);
   const banners = [];
-  if (S.meta.pendingRecap) banners.push(`<button class="banner warn" data-act="recap">🌙 Yesterday isn't sealed yet. Check off anything you did, then seal it.</button>`);
-  if (rec.respawn) banners.push(`<div class="banner good">🔄 Respawn active. ${perk('secondwind') ? 'Triple' : 'Double'} XP today and your rating recovers twice as fast for a few days.</div>`);
-  if (isFreshStart(k) && !rest) banners.push(`<div class="banner fresh">🌱 Fresh start. New ${k.endsWith('-01') ? 'month' : 'week'}, clean slate, +15% XP.</div>`);
-  if (rest) banners.push(`<div class="banner town">🏕️ Town day. The game is paused: no streak or rating changes. Shop, open chests, or do quests for fun.</div>`);
-  if (rec.survival) banners.push(`<div class="banner survival">🛟 Survival mode. Only the basics count toward today's score. That is enough.</div>`);
-  const cta = !rec.checkin ? `<button class="cta checkin" data-act="checkin"><span class="cta-ic">🌅</span><span><b>Respawn check-in</b><small>Log sleep and energy, then spin the wheel</small></span>${ICON.chevron}</button>`
-    : spinsLeft() > 0 ? `<button class="cta spin" data-act="spin"><span class="cta-ic wheel-ic">🎡</span><span><b>Spin the wheel</b><small>${spinsLeft()} spin${spinsLeft() > 1 ? 's' : ''} ready</small></span>${ICON.chevron}</button>` : '';
+  if (S.meta.pendingRecap) banners.push(`<button class="banner warn" data-act="recap">${ic('moon')}<span>Yesterday isn't sealed yet. Check off anything you did, then seal it.</span></button>`);
+  if (rec.respawn) banners.push(`<div class="banner good">${ic('loop')}<span>Respawn active. ${perk('secondwind') ? 'Triple' : 'Double'} XP today and your rating recovers twice as fast for a few days.</span></div>`);
+  if (isFreshStart(k) && !rest) banners.push(`<div class="banner fresh">${ic('seed')}<span>Fresh start. New ${k.endsWith('-01') ? 'month' : 'week'}, clean slate, +15% XP.</span></div>`);
+  if (rest) banners.push(`<div class="banner town">${ic('tent')}<span>Town day. The game is paused: no streak or rating changes. Shop, open chests, or do quests for fun.</span></div>`);
+  if (rec.survival) banners.push(`<div class="banner survival">${ic('buoy')}<span>Survival mode. Only the basics count toward today's score. That is enough.</span></div>`);
+  const cta = !rec.checkin ? `<button class="cta checkin" data-act="checkin"><span class="cta-ic">${ic('sunrise')}</span><span><b>Respawn check-in</b><small>Log sleep and energy, then spin the wheel</small></span>${ICON.chevron}</button>`
+    : spinsLeft() > 0 ? `<button class="cta spin" data-act="spin"><span class="cta-ic wheel-ic">${ic('wheel')}</span><span><b>Spin the wheel</b><small>${spinsLeft()} spin${spinsLeft() > 1 ? 's' : ''} ready</small></span>${ICON.chevron}</button>` : '';
   const tip = DATA.tips[hashStr(k) % DATA.tips.length];
-  const left = `${scoreCard()}${typeof evTodayCard === 'function' ? evTodayCard() : ''}${cta}${upNextCard()}${trackerBar()}<div class="blocks">${blocksHtml()}</div>`;
-  const right = `${typeof heartTodayCard === 'function' ? heartTodayCard() : ''}${bountiesHtml()}${weeklyHtml()}${winsHtml()}${bossHtml()}${seasonMini()}<section class="panel tip"><span class="kicker">Tip</span><p>${esc(tip)}</p></section>`;
+  const left = `<div class="t-a">${focusCard()}${cta}${trackerBar()}</div><div class="t-c blocks">${blocksHtml()}</div>`;
+  const right = `<div class="t-ev">${typeof evTodayCard === 'function' ? evTodayCard() : ''}</div><div class="t-d">${bountiesDrawer()}${heartDrawer()}${weeklyDrawer()}${winsDrawer()}${worldDrawer()}<p class="tip-line">${ic('bulb')}<span>${esc(tip)}</span></p></div>`;
   return `<div class="view today">
     <header class="day-h"><div><h1>${DAY_NAMES[weekday(k)]}, ${MONTHS[keyToDate(k).getMonth()].slice(0, 3)} ${keyToDate(k).getDate()}</h1><p class="muted">${rest ? 'Town day' : 'Active day'}${S.hero.streak ? ', ' + S.hero.streak + '-day streak' : ''}</p></div>
-      <button class="chip ${rec.survival ? 'on' : ''}" data-act="survival-toggle" aria-pressed="${rec.survival}" title="Only the basics count today">🛟 Survival</button></header>
+      <button class="chip ${rec.survival ? 'on' : ''}" data-act="survival-toggle" aria-pressed="${rec.survival}" title="Only the basics count today">${ic('buoy')}Survival</button></header>
     ${banners.join('')}
     <div class="today-grid"><div class="col">${left}</div><div class="col">${right}</div></div>
   </div>`;
@@ -183,9 +209,12 @@ VIEWS.today = function () {
 ACT['q-toggle'] = (el, e) => {
   const id = el.dataset.id; const rec = dayRec(today());
   if (rec.done[id]) { uncompleteDaily(id); SFX.undo(); buzz(8); }
-  else { completeDaily(id, { origin: originOf(el, e) }); closeSheet(true); }
+  else { markJust(id); completeDaily(id, { origin: originOf(el, e) }); closeSheet(true); }
 };
-ACT['q-tiny'] = (el, e) => { const id = el.dataset.id; if (!dayRec(today()).done[id]) completeDaily(id, { tiny: true, origin: originOf(el, e) }); closeSheet(true); };
+ACT['q-tiny'] = (el, e) => { const id = el.dataset.id; if (!dayRec(today()).done[id]) { markJust(id); completeDaily(id, { tiny: true, origin: originOf(el, e) }); } closeSheet(true); };
+/* The row of a quest just checked off plays its animation once (class "just"), then settles. */
+let _justT = 0;
+function markJust(id) { UI.justDone = id; clearTimeout(_justT); _justT = setTimeout(() => { UI.justDone = null; document.querySelectorAll('.qrow.just').forEach(r => r.classList.remove('just')); }, 1100); }
 ACT['q-skip'] = (el) => { const rec = dayRec(today()); rec.skip = rec.skip || {}; const id = el.dataset.id; if (rec.skip[id]) delete rec.skip[id]; else rec.skip[id] = true; save(); closeSheet(true); render(); toast({ text: rec.skip[id] ? 'Skipped for today. It will not count against your score.' : 'Back on today\'s list.', icon: '⏭️' }); };
 ACT['q-more'] = (el) => {
   const id = el.dataset.id; const q = findQuest(id); if (!q) return;
@@ -195,12 +224,12 @@ ACT['q-more'] = (el) => {
     body: `<div class="q-detail"><div class="qd-meta">${statChip(q.stat)}${pips(q.diff)}<span class="muted">${DATA.diff[q.diff].name}, ${DATA.blocks[q.block].name}, +${xpFor(q)} XP</span></div>
       ${q.ifThen ? `<p class="qif big">${esc(q.ifThen)}</p>` : ''}${q.tiny ? `<p class="muted">Tiny version (half XP): ${esc(q.tiny)}</p>` : ''}
       <div class="action-list">
-        <button class="act-row gold" data-act="q-toggle" data-id="${id}">${d ? '↩️ Undo completion' : '✅ Complete'}</button>
-        ${!d ? `<button class="act-row" data-act="q-tiny" data-id="${id}">🤏 Did the tiny version (half XP)</button>` : ''}
-        ${!d ? `<button class="act-row" data-act="focus-new" data-qid="${id}">🕯️ Start a focus run on this</button>` : ''}
-        ${!d ? `<button class="act-row" data-act="shatter" data-text="${esc(q.name)}">🔨 Shatter it into tiny steps</button>` : ''}
-        <button class="act-row" data-act="q-skip" data-id="${id}">${sk ? '↩️ Un-skip' : '⏭️ Skip today (does not count)'}</button>
-        ${q.virtual ? '<button class="act-row" data-act="go-sheet" data-tab="world" data-sub="schedule">📅 Edit in schedule</button>' : `<button class="act-row" data-act="daily-edit" data-id="${id}">✏️ Edit quest</button>`}
+        <button class="act-row gold" data-act="q-toggle" data-id="${id}">${d ? ic('undo') + 'Undo completion' : ICON.check + 'Complete'}</button>
+        ${!d ? `<button class="act-row" data-act="q-tiny" data-id="${id}">${ic('hand')}Did the tiny version (half XP)</button>` : ''}
+        ${!d ? `<button class="act-row" data-act="focus-new" data-qid="${id}">${ic('candle')}Start a focus run on this</button>` : ''}
+        ${!d ? `<button class="act-row" data-act="shatter" data-text="${esc(q.name)}">${ic('hammer')}Shatter it into tiny steps</button>` : ''}
+        <button class="act-row" data-act="q-skip" data-id="${id}">${sk ? ic('undo') + 'Un-skip' : ic('skip') + 'Skip today (does not count)'}</button>
+        ${q.virtual ? '<button class="act-row" data-act="go-sheet" data-tab="world" data-sub="schedule">' + ic('calendar') + 'Edit in schedule</button>' : `<button class="act-row" data-act="daily-edit" data-id="${id}">${ic('pencil')}Edit quest</button>`}
       </div></div>`
   });
 };

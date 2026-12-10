@@ -36,7 +36,7 @@ No ads, no microtransactions, no tracking. Open source and yours.
 
 ## Why it's built this way
 
-- **Point of performance.** Russell Barkley describes ADHD as a problem of *doing* what you know rather than *knowing* what to do. So the game puts reminders, timers, the next quest and rewards right where the action happens: the "Up next" card, visible focus timers, instant XP. ([source](https://www.simplypsychology.org/adhd-future-blindness.html))
+- **Point of performance.** Russell Barkley describes ADHD as a problem of *doing* what you know rather than *knowing* what to do. So the game puts reminders, timers, the next quest and rewards right where the action happens: the focus card at the top of Today (one next quest, one big Done button), visible focus timers, instant XP. Everything else on Today folds into drawers that remember whether you left them open. ([source](https://www.simplypsychology.org/adhd-future-blindness.html))
 - **If-then plans.** Any routine quest can carry an implementation intention ("If I finish dinner, then I lay out my outfit"). Research by Gawrilow and Gollwitzer found if-then plans improved executive function in children with ADHD. ([source](https://www.socmot.uni-konstanz.de/node/96))
 - **CBT for adult ADHD.** The toolkit borrows from the core modules of Safren's CBT program: organizing and planning, reducing distractibility, adaptive thinking. ([source](https://chadd.org/attention-article/mastering-your-adult-adhd/))
 - **Fresh starts.** Mondays and the 1st of the month give +15% XP, because temporal landmarks make people more likely to start on their goals. ([source](https://pmc.ncbi.nlm.nih.gov/articles/PMC4839284))
@@ -89,6 +89,7 @@ The camera scanner uses [jsQR](https://github.com/cozmo/jsQR) (Apache-2.0, licen
 public/                 The app (no build step, plain HTML, CSS and JavaScript)
   index.html
   css/app.css           Design system and every screen's styles
+  fonts/                Big Shoulders Display and Silkscreen (Open Font License), hosted with the app
   js/data.js            Game content: quests, legends, items, perks, pets, bosses, tips
   js/core.js            Game engine: scoring, XP, loot, streaks, rollover, projections
   js/fx.js              Sounds (synthesized, no audio files), haptics, particles
@@ -120,7 +121,7 @@ Everything is editable on the GitHub website. Open a file, click the pencil, com
 
 - **Add quests, legends, items, rewards or tips:** `public/js/data.js`
 - **Change scoring or XP math:** `public/js/core.js` (look for `computeScore` and `award`)
-- **Change colors or fonts:** the top of `public/css/app.css`
+- **Change colors or fonts:** the top of `public/css/app.css`. Themes only change colors; type, spacing and corner sizes are shared.
 
 After you push a change, reload the app twice. The first reload fetches the new files in the background, and the second one shows them.
 
