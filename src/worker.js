@@ -8,8 +8,9 @@
 import '../public/js/email.js';
 import { sendPush, makeVapidKeys } from './webpush.js';
 import { duePushes, PUSH_DEFAULTS } from './push-rules.js';
+import { weekPrompt, checkPrompt, sanitizeWeek, applyCheck, logPrompt, sanitizeLog, coachPrompt, sanitizeCoach } from './ai-game.js';
 
-const VERSION = '1.4.0';
+const VERSION = '1.5.0';
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 const CODE_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const REGISTRY = '__registry__';
@@ -60,7 +61,7 @@ async function api(req, env, ctx, url) {
   const code = req.headers.get('X-Save-Code') || '';
   if (!CODE_RE.test(code)) return json({ ok: false, error: 'Missing or invalid save code. Turn on sync in Settings first.' }, 401);
   const id = await sha256hex('irl-online:' + code);
-  const vault = vaultFor(env, id);
+  const vault = env.VAULT ? vaultFor(env, id) : { fetch: async () => json({ ok: false, error: 'Sync is not set up on this Worker' }, 501) };
 
   if (p === '/api/save' && req.method === 'GET') return vault.fetch('https://vault/state');
   if (p === '/api/save' && req.method === 'PUT') {
@@ -114,6 +115,9 @@ async function api(req, env, ctx, url) {
     }
     if (req.method === 'GET' || req.method === 'DELETE') return vault.fetch('https://vault/photo/' + ph[1], { method: req.method });
   }
+  if (p === '/api/ai/week' && req.method === 'POST') return aiWeek(env, req);
+  if (p === '/api/ai/log' && req.method === 'POST') return aiLog(env, req);
+  if (p === '/api/ai/coach' && req.method === 'POST') return aiCoach(env, req);
   if (p === '/api/ai/shatter' && req.method === 'POST') return aiShatter(env, req);
   if (p === '/api/ai/schedule' && req.method === 'POST') return aiSchedule(env, req);
   return json({ ok: false, error: 'Not found' }, 404);
@@ -363,7 +367,7 @@ async function runPush(env, now) {
     const u = users[id]; if (!u || !u.push || !u.push.on) continue;
     const t = localNow(u.push.tz, now);
     const last = {}; for (const k in (u.last || {})) if (k.startsWith('p:')) last[k.slice(2)] = u.last[k];
-    const vault = vaultFor(env, id);
+    const vault = env.VAULT ? vaultFor(env, id) : { fetch: async () => json({ ok: false, error: 'Sync is not set up on this Worker' }, 501) };
     const s = await (await vault.fetch('https://vault/subs')).json();
     if (!s.subs.length) continue;
     const due = duePushes(s.digest, Object.assign({}, u.push, s.push || {}), t, last);
@@ -420,6 +424,41 @@ async function runText(env, messages, max_tokens) {
     catch (e) { lastErr = e; }
   }
   throw lastErr || new Error('No AI model answered');
+}
+/* ---------- the AI game master (prompts and checks live in src/ai-game.js) ---------- */
+async function aiWeek(env, req) {
+  if (!env.AI) return json({ ok: false, error: 'Workers AI is not set up' }, 501);
+  const { topic } = await req.json().catch(() => ({}));
+  const t = String(topic || '').trim(); if (t.length < 3) return json({ ok: false, error: 'Say what the week should be about.' }, 400);
+  let week = null, lastErr = 'The AI did not answer. Try again in a minute.';
+  for (let attempt = 0; attempt < 2 && !week; attempt++) {
+    let text; try { text = await runText(env, weekPrompt(t), 4000); } catch (e) { continue; }
+    const w = sanitizeWeek(extractJSON(text, 'object'));
+    if (w.error) { lastErr = w.error; if (/rather not/.test(w.error)) break; continue; }
+    week = w;
+  }
+  if (!week) return json({ ok: false, error: lastErr }, 502);
+  let checked = null;
+  try { checked = applyCheck(week, extractJSON(await runText(env, checkPrompt(week), 300), 'object')); } catch (e) { checked = { error: 'The fact check did not answer. Try again.' }; }
+  if (checked.error) return json({ ok: false, error: checked.error }, 502);
+  return json({ ok: true, week: checked });
+}
+async function aiLog(env, req) {
+  if (!env.AI) return json({ ok: false, error: 'Workers AI is not set up' }, 501);
+  const { text, ctx } = await req.json().catch(() => ({}));
+  if (!String(text || '').trim()) return json({ ok: false, error: 'Say what you did.' }, 400);
+  const c = ctx && typeof ctx === 'object' ? ctx : {};
+  let out;
+  try { out = extractJSON(await runText(env, logPrompt(text, c), 700), 'object'); } catch (e) { return json({ ok: false, error: 'AI unavailable' }, 502); }
+  return json(Object.assign({ ok: true }, sanitizeLog(out, c)));
+}
+async function aiCoach(env, req) {
+  if (!env.AI) return json({ ok: false, error: 'Workers AI is not set up' }, 501);
+  const { summary } = await req.json().catch(() => ({}));
+  if (!summary || typeof summary !== 'object') return json({ ok: false, error: 'No week to look at' }, 400);
+  let out;
+  try { out = sanitizeCoach(extractJSON(await runText(env, coachPrompt(summary), 500), 'object')); } catch (e) { return json({ ok: false, error: 'AI unavailable' }, 502); }
+  return out ? json({ ok: true, coach: out }) : json({ ok: false, error: 'The coach went quiet. Try again.' }, 502);
 }
 async function aiShatter(env, req) {
   if (!env.AI) return json({ ok: false, error: 'Workers AI is not set up' }, 501);

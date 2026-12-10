@@ -1357,6 +1357,37 @@ body[data-evbg] { background: radial-gradient(900px 520px at 50% -160px, color-m
 .guide code { font-size: 13px; background: var(--bg-3); border-radius: 5px; padding: 1px 5px; color: var(--ink); }
 img.loading { opacity: .4; }
 
+/* ---------- AI game master ---------- */
+.fab-item.gm { border-color: color-mix(in srgb, var(--epic) 55%, var(--line)); background: color-mix(in srgb, var(--epic) 12%, var(--bg-2)); }
+.gm-say, .ai-note { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: var(--r-md); background: color-mix(in srgb, var(--epic) 10%, var(--bg-0)); border: 1px solid color-mix(in srgb, var(--epic) 35%, var(--line)); font-size: 14px; line-height: 1.45; margin: 0 0 12px; color: var(--ink); }
+.gm-say .ic, .ai-note .ic { color: var(--epic); width: 18px; height: 18px; margin-top: 1px; }
+.ai-note { font-size: 13px; color: var(--ink-2); margin: 14px 0; }
+.gm-acts { display: grid; gap: 2px; }
+.gm-acts .toggle { padding: 10px 0; border-bottom: 1px solid var(--line); }
+.gm-wait { text-align: center; padding: 26px 8px 18px; color: var(--ink-2); }
+.gm-orb { display: inline-grid; place-items: center; width: 72px; height: 72px; border-radius: 50%; margin-bottom: 12px; color: var(--epic); background: radial-gradient(circle, color-mix(in srgb, var(--epic) 35%, transparent), transparent 70%); animation: gmPulse 1.6s ease-in-out infinite; }
+.gm-orb .ic { width: 34px; height: 34px; animation: spinSlow 5s linear infinite; }
+@keyframes gmPulse { 50% { transform: scale(1.1); opacity: .8; } }
+.gm-prev { position: relative; overflow: hidden; border-radius: var(--r-lg); min-height: 170px; background: linear-gradient(160deg, var(--ebg2), var(--ebg)); color: var(--eink); margin: 0 0 12px; display: flex; align-items: flex-end; }
+.gm-prev .evart { position: absolute; inset: 0; width: 100%; height: 100%; opacity: .85; }
+.gm-prev-t { position: relative; padding: 16px; display: grid; gap: 2px; text-shadow: 0 2px 12px rgba(0, 0, 0, .5); }
+.gm-prev-t small { font-size: 13px; opacity: .85; }
+.gm-prev-t b { font: 400 calc(46px * var(--efs, 1)) / 1 var(--ef), var(--font-display); color: var(--ea); }
+.gm-prev-t span { font-size: 14px; }
+.gm-sample { margin: 0 0 6px; padding-left: 18px; display: grid; gap: 6px; font-size: 14px; color: var(--ink-2); }
+.gm-sample b { color: var(--ink); }
+.dc-back.mine { background: radial-gradient(circle at 50% 40%, color-mix(in srgb, var(--epic) 55%, #000), #120a24); }
+.dc-back.mine .dc-sigil { font-size: 15px; letter-spacing: .12em; }
+.stamp.custom { outline: 1px dashed color-mix(in srgb, var(--epic) 60%, transparent); outline-offset: 2px; }
+.coach-t { font: 800 26px/1.05 var(--font-display); margin: 0 0 8px; }
+.coach-wins { margin: 0 0 10px; padding: 0; list-style: none; display: grid; gap: 6px; }
+.coach-wins li { position: relative; padding-left: 22px; font-size: 14.5px; }
+.coach-wins li::before { content: "✓"; position: absolute; left: 0; top: 0; color: var(--vital); font-weight: 800; }
+.coach-pat { font-size: 14.5px; color: var(--ink); margin: 0 0 10px; }
+.coach-next-h { margin: 0 0 4px; font-size: 14px; }
+.coach-next { margin: 0 0 8px; padding-left: 20px; display: grid; gap: 4px; font-size: 14.5px; }
+section.coach-box > .coach-box { margin: 0; }
+
 /* ---------- crash list (Settings > About) ---------- */
 .crash-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .crash-list li { padding: 10px 12px; border-radius: 10px; background: var(--card2, rgba(255,255,255,.05)); display: grid; gap: 3px; word-break: break-word; }

@@ -105,7 +105,8 @@ function emailSection() {
 }
 
 VIEWS.stats = function () {
-  return `<div class="view stats"><header class="view-h"><h1>Stats</h1></header>${futureSection()}<div class="stats-grid">${levelSection()}${insightsSection()}</div>${scoresSection()}${heatSection()}${vitalsSection()}${habitsSection()}${recordsSection()}${emailSection()}</div>`;
+  const coach = typeof coachHtml === 'function' ? `<section class="panel coach-box">${secH('Weekly coach', '', 'This week, read back to you')}<div class="coach-box">${coachHtml(S.coach && S.coach[coachWeek()])}</div></section>` : '';
+  return `<div class="view stats"><header class="view-h"><h1>Stats</h1></header>${coach}${futureSection()}<div class="stats-grid">${levelSection()}${insightsSection()}</div>${scoresSection()}${heatSection()}${vitalsSection()}${habitsSection()}${recordsSection()}${emailSection()}</div>`;
 };
 
 ACT['score-range'] = el => { UI.scoreRange = +el.dataset.n; render(); };

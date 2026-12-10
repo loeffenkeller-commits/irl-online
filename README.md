@@ -105,10 +105,12 @@ public/                 The app (no build step, plain HTML, CSS and JavaScript)
   vendor/jsQR.js        QR scanner library (loaded only when you scan)
   js/crash.js           Catches errors and reports them (see below)
   js/phone.js           Push notifications, Apple Health Shortcut, photo sync
+  js/gm.js              The AI game master: tell the game, custom weeks, weekly coach
   sw.js                 Offline support
 src/worker.js           Cloudflare Worker: saves, emails, AI, crash logs, push, Health, photos
 src/webpush.js          Push message encryption and signing (no libraries)
 src/push-rules.js       Which reminders are due, checked every 15 minutes
+src/ai-game.js          AI game master prompts, and strict checks on everything the AI sends back
 tests/                  Automatic tests (run on GitHub on every push)
 wrangler.jsonc          Cloudflare config
 ```
@@ -133,6 +135,14 @@ After you push a change, reload the app twice. The first reload fetches the new 
 - **Push notifications** (Settings → Notifications). Reminders arrive even when the app is closed: quest times, a morning plan, streak at risk in the evening, and the weekly event (Monday draw, wildcard before it expires, the last day). Quiet hours, and never more than two at once. Nothing to set up in Cloudflare: the Worker makes its own push keys the first time. On iPhone this needs iOS 16.4 or newer and the app added to your Home Screen (Share → Add to Home Screen), then turned on from there.
 - **Apple Health** (Settings → Apple Health). An iPhone Shortcut sends your steps, sleep and workouts to the Worker every evening; the app picks them up and pays XP the same as logging by hand. The app shows the exact steps to build the Shortcut.
 - **Photo sync.** See above.
+
+## The AI game master
+
+Uses Workers AI on your Worker (free daily allowance, already set up by `wrangler.jsonc`).
+
+- **Tell the game** (the + button). Say what you did in plain words: "drank two waters, went to the gym, called Mom". It becomes quests, water, wins, social reps and event missions, and you tick what is right before anything counts. Without AI it still matches quest names, water, steps and sleep.
+- **Make your own week** (on the Monday draw, or in the Passport). Describe a week in a few words and get 25 missions, 7 wildcards, a lore story and a quiz. A second AI pass fact-checks the quiz and drops what it cannot confirm, and the lore is labeled as AI-written. If this week is already drawn, it becomes one of next Monday's cards.
+- **Weekly coach** (Stats, and Today on Sunday evening and Monday). Three wins, one pattern and two small experiments for next week. Without AI it is made from your numbers.
 
 ## Tests and crash reports
 

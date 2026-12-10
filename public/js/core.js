@@ -3,7 +3,7 @@
    The UI listens to events emitted here (see on()/emit()). */
 'use strict';
 
-const APP_VERSION = '1.4.0';
+const APP_VERSION = '1.5.0';
 const STORE_KEY = 'irl-online.v1';
 
 /* ================= Utilities ================= */
@@ -105,7 +105,8 @@ function defaultState() {
     laundry: { last: null, run: null }, schedule: [], rewards: [], trackersCustom: [],
     boss: null, season: null, focus: { active: null, log: [] }, timers: [],
     dopamine: clone(DATA.dopamineMenu), login: { last: null, idx: 0 }, deleted: {},
-    events: { cur: null, deal: null, history: [], seen: {}, best: {}, lore: {}, last: null },
+    events: { cur: null, deal: null, history: [], seen: {}, best: {}, lore: {}, last: null, customs: [], queued: null },
+    coach: {},
     heart: { done: {}, reps: {}, aw: {} }
   };
 }

@@ -3,14 +3,14 @@
    so edits you push show up after one reload. Bump VERSION to force a clean update.
    Page loads are cached under the app's root URL, never under index.html: Cloudflare answers
    /index.html with a redirect to /, and browsers refuse a redirected response for a page load. */
-const VERSION = 'irl-online-v1.4.0';
+const VERSION = 'irl-online-v1.5.0';
 const FONT_CACHE = 'irl-fonts-v1';
 // These versions cached that redirect and broke every reload, so a new version replaces them at once
 const BROKEN = ['irl-online-v1.0.0', 'irl-online-v1.1.0'];
 const SHELL = [
   './', 'js/crash.js', 'fonts/big-shoulders-display.woff', 'fonts/silkscreen.woff', 'css/app.css', 'manifest.webmanifest',
   'js/data.js', 'js/data-events.js', 'js/data-events-2.js', 'js/core.js', 'js/events.js', 'js/fx.js', 'js/charts.js', 'js/email.js', 'js/ui.js',
-  'js/view-today.js', 'js/view-quests.js', 'js/view-hero.js', 'js/view-world.js', 'js/view-stats.js', 'js/view-settings.js', 'js/view-events.js', 'js/phone.js', 'js/app.js',
+  'js/view-today.js', 'js/view-quests.js', 'js/view-hero.js', 'js/view-world.js', 'js/view-stats.js', 'js/view-settings.js', 'js/view-events.js', 'js/phone.js', 'js/gm.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 

@@ -6,14 +6,14 @@
 const EV_FS = { play: 0.5, silicon: 0.68, sound: 0.74, cosmos: 0.6, make: 0.74, wild: 0.8, city: 1.05, canvas: 0.92, good: 0.92, water: 0.86 };
 const _evFonts = {};
 function evLoadFont(th) {
-  if (!th || _evFonts[th.id]) return; _evFonts[th.id] = 1;
+  if (!th || _evFonts[th.fontSpec]) return; _evFonts[th.fontSpec] = 1;
   const l = document.createElement('link'); l.rel = 'stylesheet';
   l.href = 'https://fonts.googleapis.com/css2?family=' + th.fontSpec + '&display=swap';
   document.head.appendChild(l);
 }
 function evVars(th) {
   const p = th.pal;
-  return `--ea:${p.a};--eb:${p.b};--ec:${p.c};--ebg:${p.bg};--ebg2:${p.bg2};--eink:${p.ink};--ef:'${th.font}';--efs:${EV_FS[th.id] || 1}`;
+  return `--ea:${p.a};--eb:${p.b};--ec:${p.c};--ebg:${p.bg};--ebg2:${p.bg2};--eink:${p.ink};--ef:'${th.font}';--efs:${(EV_FS[th.base || th.id] || 1) * (th.custom && th.name.length > 16 ? 0.8 : 1)}`;
 }
 function evWord(th) { return th.name.replace(/^Week of /, ''); }
 function evDaysText() { const d = evDaysLeft(); return d === 0 ? 'Last day' : (d + 1) + ' days left'; }
@@ -183,7 +183,7 @@ const EV_ART = {
 const _evArtCache = {};
 function evArtSvg(th) {
   if (_evArtCache[th.id]) return _evArtCache[th.id];
-  const fn = EV_ART[th.id];
+  const fn = EV_ART[th.base || th.id]; // a custom week borrows the art of the look it picked, laid out its own way
   const body = fn ? fn(seeded(hashStr(th.id))) : '';
   return (_evArtCache[th.id] = `<svg class="evart" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`);
 }
@@ -295,7 +295,7 @@ function evCardHtml(c, i, picked) {
   const th = evTheme(c.theme); evLoadFont(th);
   return `<div class="dcard ${picked === i ? 'flipped chosen' : picked != null ? 'flipped' : ''}" data-i="${i}">
     <button class="dc-inner" data-act="ev-pick" data-i="${i}" aria-label="Pick card ${i + 1}" ${picked != null ? 'disabled' : ''}>
-      <span class="dc-back" aria-hidden="true"><span class="dc-sigil">IRL</span></span>
+      <span class="dc-back ${c.custom ? 'mine' : ''}" aria-hidden="true"><span class="dc-sigil">${c.custom ? 'YOURS' : 'IRL'}</span></span>
       <span class="dc-front ed-${c.ed}" style="${evVars(th)}">${evArtSvg(th)}<span class="dc-shine"></span><span class="dc-txt"><small>${c.ed === 'standard' ? 'Week of' : '✦ ' + DATA.evEditions[c.ed].name}</small><b>${esc(evWord(th))}</b></span></span>
     </button></div>`;
 }
@@ -307,7 +307,7 @@ function evDrawView() {
     <div class="draw-h"><p class="draw-kick">Week of ${prettyDate(evWeekKey(), 'short')}</p><h1>Pick a card</h1><p class="muted">One of these is your week. The other two vanish. Some cards are Foil, Prismatic or, once in a hundred draws, Mythic.</p></div>
     ${last && S.events.last.wk === addDays(evWeekKey(), -7) ? `<p class="draw-last">Last week: ${esc(last.name)}, ${fmt(S.events.last.pct)}%${S.events.last.tier >= 0 ? ', ' + DATA.evTiers[S.events.last.tier].name : ''}</p>` : ''}
     <div class="deck" id="deck">${d.cards.map((c, i) => evCardHtml(c, i, d.picked)).join('')}</div>
-    <div class="draw-foot" id="draw-foot">${reroll ? `<button class="btn sm ghost" data-act="ev-redeal">🎲 Use a Reroll ticket for three new cards (${reroll} left)</button>` : ''}</div>
+    <div class="draw-foot" id="draw-foot">${reroll ? `<button class="btn sm ghost" data-act="ev-redeal">🎲 Use a Reroll ticket for three new cards (${reroll} left)</button>` : ''}<button class="btn sm ghost" data-act="gm-week">${ic('spark')}Or make your own week with the AI game master</button></div>
   </div>`;
 }
 ACT['ev-pick'] = (el) => {
@@ -407,7 +407,8 @@ let EVQ = null;
 function evLoreBody(th) {
   return `<article class="lore-read"><p class="lore-kick">${th.icon} Lore drop, ${th.lore.read}-minute read</p><h2 class="lore-title">${esc(th.lore.title)}</h2>
     ${th.lore.body.map(p => `<p>${esc(p)}</p>`).join('')}
-    <button class="btn gold wide big" data-act="ev-quiz-start">Take the quiz</button><p class="tiny-note">Four of five passes. Five of five is a perfect score. You can retake it.</p></article>`;
+    ${th.lore.ai ? `<p class="ai-note">${ic('spark')}<span>Written by the AI game master${th.lore.checked ? ', then checked by a second AI pass' + (th.lore.dropped ? ' that removed ' + th.lore.dropped + ' question' + (th.lore.dropped > 1 ? 's' : '') + ' it could not confirm' : '') : ''}. It can still be wrong, so treat it as a starting point.</span></p>` : ''}
+    <button class="btn gold wide big" data-act="ev-quiz-start">Take the quiz</button><p class="tiny-note">${th.lore.quiz.length - 1} of ${th.lore.quiz.length} passes. ${th.lore.quiz.length} of ${th.lore.quiz.length} is a perfect score. You can retake it.</p></article>`;
 }
 ACT['ev-lore'] = () => {
   const cur = evCur(); if (!cur) return; const th = evTheme(cur.theme); evLoadFont(th);
@@ -481,7 +482,10 @@ ACT['ev-passport'] = () => {
   }).join('');
   const hist = E.history.slice().reverse().slice(0, 30).map(h => { const th = evTheme(h.theme); if (!th) return ''; const notes = Object.keys(h.notes || {}).map(id => { const m = evFind(th, id); return m ? `<li><b>${esc(m.t)}:</b> ${esc(h.notes[id])}</li>` : ''; }).join('');
     return `<li class="ph-row"><span class="ph-ic">${th.icon}</span><span class="ph-txt"><b>${esc(th.name)}</b><small>Week of ${prettyDate(h.wk, 'short')}, ${h.done} missions${h.ed !== 'standard' ? ', ' + DATA.evEditions[h.ed].name : ''}</small>${notes ? `<ul class="ph-notes">${notes}</ul>` : ''}</span><span class="ph-pct" style="--tc:${h.tier >= 0 ? DATA.evTiers[h.tier].color : 'var(--ink-3)'}">${fmt(h.pct)}%</span></li>`; }).join('');
-  openSheet({ title: '🗂️ Passport', full: true, body: `<p class="muted">${Object.keys(E.seen).length} of ${DATA.events.length} weeks played, ${Object.keys(E.lore).length} lore badges.</p><div class="stamps">${stamps}</div>${secH('Past weeks')}${hist ? `<ul class="ph-list">${hist}</ul>` : '<p class="muted">Your finished weeks will land here, with your notes.</p>'}` });
+  const customs = (E.customs || []).map(th => { const b = E.best[th.id], seen = E.seen[th.id], t = b && b.tier >= 0 ? DATA.evTiers[b.tier] : null; evLoadFont(th);
+    return `<div class="stamp seen custom" style="${evVars(th)}${t ? ';--tc:' + t.color : ''}">${evArtSvg(th)}<span class="st-txt"><b>${esc(evWord(th))}</b><small>${E.cur && E.cur.theme === th.id ? 'This week' : E.queued === th.id ? 'Next week' : t ? t.name : seen ? 'Played' : 'Saved'}</small></span><span class="st-lore" title="Made by you and the AI game master">✨</span></div>`; }).join('');
+  openSheet({ title: '🗂️ Passport', full: true, body: `<p class="muted">${Object.keys(E.seen).filter(id => DATA.events.some(t => t.id === id)).length} of ${DATA.events.length} weeks played, ${Object.keys(E.lore).length} lore badges.</p><div class="stamps">${stamps}${customs}</div>
+    <div class="btn-row" style="margin-top:12px"><button class="btn sm" data-act="gm-week">${ic('spark')}${E.cur ? 'Make a custom week for next week' : 'Make my own week'}</button></div>${secH('Past weeks')}${hist ? `<ul class="ph-list">${hist}</ul>` : '<p class="muted">Your finished weeks will land here, with your notes.</p>'}` });
 };
 
 /* ================= Heart page ================= */

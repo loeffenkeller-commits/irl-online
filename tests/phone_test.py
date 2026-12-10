@@ -98,12 +98,16 @@ async def main():
         check(ev and ev.get('name', '').startswith('Week of') and 'wild' in ev and 'pct' in ev, "the synced digest tells the Worker about this week's event", ev)
 
         # ---- the service worker shows a pushed notification ----
+        await pg.evaluate("navigator.serviceWorker.ready.then(() => true)")
         cdp = await ctx.new_cdp_session(pg)
-        await cdp.send('ServiceWorker.enable')
         regs = []
         cdp.on('ServiceWorker.workerRegistrationUpdated', lambda e: regs.extend(e['registrations']))
-        await pg.wait_for_timeout(800)
-        reg_id = next((r['registrationId'] for r in regs if not r.get('isDeleted')), None)
+        await cdp.send('ServiceWorker.enable')
+        reg_id = None
+        for _ in range(50):  # Chrome reports the registration a moment after enable
+            reg_id = next((r['registrationId'] for r in regs if not r.get('isDeleted')), None)
+            if reg_id: break
+            await pg.wait_for_timeout(100)
         check(reg_id is not None, 'service worker is registered')
         await cdp.send('ServiceWorker.deliverPushMessage', {'origin': BASE.rstrip('/'), 'registrationId': reg_id, 'data': json.dumps({'title': '🔥 Your 9-day streak needs 30 more points', 'body': 'Quick wins: Drink water', 'tag': 'irl-streak', 'url': '/#event'})})
         await pg.wait_for_timeout(1200)

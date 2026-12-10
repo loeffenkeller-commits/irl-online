@@ -196,7 +196,7 @@ VIEWS.today = function () {
     : spinsLeft() > 0 ? `<button class="cta spin" data-act="spin"><span class="cta-ic wheel-ic">${ic('wheel')}</span><span><b>Spin the wheel</b><small>${spinsLeft()} spin${spinsLeft() > 1 ? 's' : ''} ready</small></span>${ICON.chevron}</button>` : '';
   const tip = DATA.tips[hashStr(k) % DATA.tips.length];
   const left = `<div class="t-a">${focusCard()}${cta}${trackerBar()}</div><div class="t-c blocks">${blocksHtml()}</div>`;
-  const right = `<div class="t-ev">${typeof evTodayCard === 'function' ? evTodayCard() : ''}</div><div class="t-d">${bountiesDrawer()}${heartDrawer()}${weeklyDrawer()}${winsDrawer()}${worldDrawer()}<p class="tip-line">${ic('bulb')}<span>${esc(tip)}</span></p></div>`;
+  const right = `<div class="t-ev">${typeof evTodayCard === 'function' ? evTodayCard() : ''}</div><div class="t-d">${typeof coachDrawer === 'function' ? coachDrawer() : ''}${bountiesDrawer()}${heartDrawer()}${weeklyDrawer()}${winsDrawer()}${worldDrawer()}<p class="tip-line">${ic('bulb')}<span>${esc(tip)}</span></p></div>`;
   return `<div class="view today">
     <header class="day-h"><div><h1>${DAY_NAMES[weekday(k)]}, ${MONTHS[keyToDate(k).getMonth()].slice(0, 3)} ${keyToDate(k).getDate()}</h1><p class="muted">${rest ? 'Town day' : 'Active day'}${S.hero.streak ? ', ' + S.hero.streak + '-day streak' : ''}</p></div>
       <button class="chip ${rec.survival ? 'on' : ''}" data-act="survival-toggle" aria-pressed="${rec.survival}" title="Only the basics count today">${ic('buoy')}Survival</button></header>

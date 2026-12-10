@@ -5,14 +5,18 @@
 'use strict';
 
 /* ================= Lookups ================= */
-function evTheme(id) { return DATA.events.find(t => t.id === id) || null; }
+// Built-in weeks, plus custom weeks the AI game master made (kept in the save, see gm.js)
+function evTheme(id) { return DATA.events.find(t => t.id === id) || ((S && S.events && S.events.customs) || []).find(t => t.id === id) || null; }
+const _evCache = new WeakMap(); // derived mission lists, kept out of the save
 function evMissions(th) {
-  if (!th._m) th._m = th.missions.map((m, i) => ({ id: th.id + '.' + i, r: m[0], t: m[1], d: m[2], n: m[3] || 1 }));
-  return th._m;
+  let c = _evCache.get(th); if (!c) _evCache.set(th, c = {});
+  if (!c.m) c.m = th.missions.map((m, i) => ({ id: th.id + '.' + i, r: m[0], t: m[1], d: m[2], n: m[3] || 1 }));
+  return c.m;
 }
 function evWilds(th) {
-  if (!th._w) th._w = th.wild.map((m, i) => ({ id: th.id + '.w' + i, r: m[0], t: m[1], d: m[2], n: 1, wild: true }));
-  return th._w;
+  let c = _evCache.get(th); if (!c) _evCache.set(th, c = {});
+  if (!c.w) c.w = th.wild.map((m, i) => ({ id: th.id + '.w' + i, r: m[0], t: m[1], d: m[2], n: 1, wild: true }));
+  return c.w;
 }
 function evLoreMission(th) { return { id: th.id + '.lore', r: 'e', t: 'Lorekeeper: ' + th.lore.short, d: 'Read "' + th.lore.title + '" and pass the quiz with 4 of 5.', n: 1, lore: true }; }
 function evFind(th, id) { if (!th) return null; if (id === th.id + '.lore') return evLoreMission(th); return evMissions(th).find(m => m.id === id) || evWilds(th).find(m => m.id === id) || null; }
@@ -61,6 +65,8 @@ function evDeal() {
     pool = pool.filter(x => x !== t);
     cards.push({ theme: t.id, ed: evRollEdition() });
   }
+  // A custom week saved for this week takes the first card
+  if (E.queued && evTheme(E.queued)) { cards[0] = { theme: E.queued, ed: evRollEdition(), custom: true }; E.queued = null; }
   E.deal = { wk, cards, picked: null, at: Date.now() };
   save();
   return E.deal;
@@ -258,6 +264,9 @@ function evMerge(out, older) {
     } else if (!a.cur && b.cur && !(a.history || []).some(x => x.wk === b.cur.wk)) { a.cur = b.cur; if (b.deal) a.deal = b.deal; }
     for (const t in (b.seen || {})) a.seen[t] = Math.max(a.seen[t] || 0, b.seen[t]);
     a.lore = Object.assign({}, b.lore, a.lore);
+    const have = new Set((a.customs || []).map(t => t.id));
+    a.customs = (a.customs || []).concat((b.customs || []).filter(t => !have.has(t.id)));
+    if (!a.queued && b.queued && !(a.history || []).some(h => h.theme === b.queued) && !(a.cur && a.cur.theme === b.queued)) a.queued = b.queued;
     for (const t in (b.best || {})) { const x = a.best[t], y = b.best[t]; a.best[t] = !x ? y : { pct: Math.max(x.pct, y.pct), tier: Math.max(x.tier, y.tier), weeks: Math.max(x.weeks, y.weeks) }; }
     const wks = new Set((a.history || []).map(h => h.wk));
     (b.history || []).forEach(h => { if (!wks.has(h.wk)) a.history.push(h); });

@@ -195,6 +195,7 @@ ACT['sub'] = (el) => { UI.sub[el.dataset.tab] = el.dataset.sub; renderNow(); };
 ACT['sheet-close'] = () => closeSheet();
 ACT['fab'] = () => {
   openSheet({ title: 'Quick actions', body: `<div class="fab-grid">
+    <button class="fab-item gm" data-act="gm-log"><span>🗣️</span>Tell the game</button>
     <button class="fab-item" data-act="win-new"><span>🏅</span>Log a win</button>
     <button class="fab-item" data-act="todo-new"><span>⭐</span>New quest</button>
     <button class="fab-item" data-act="tool" data-id="dump"><span>🧠</span>Brain dump</button>
