@@ -52,7 +52,7 @@ function settingsBody(focus) {
     <div class="btn-row"><button class="btn sm" data-act="email-test" data-t="morning">Send test morning</button><button class="btn sm" data-act="email-test" data-t="evening">Send test evening</button><button class="btn sm" data-act="email-test" data-t="weekly">Send test weekly</button></div>
   </section>
   <section class="set-sec"><h3>Your data</h3><p class="hint">Everything lives on this device unless sync is on. With sync on, photos are copied too unless you turn that off above.</p>
-    <div class="btn-row"><button class="btn sm" data-act="export">⬇️ Export backup</button><label class="btn sm">⬆️ Import backup<input type="file" accept="application/json,.json" hidden data-change="import"></label><button class="btn sm danger ghost" data-act="reset">Reset game</button></div></section>
+    <div class="btn-row"><button class="btn sm" data-act="backups">🛟 Restore points</button><button class="btn sm" data-act="export">⬇️ Export backup</button><label class="btn sm">⬆️ Import backup<input type="file" accept="application/json,.json" hidden data-change="import"></label><button class="btn sm danger ghost" data-act="reset">Reset game</button></div></section>
   <section class="set-sec about"><h3>About</h3>
     <p><b>IRL Online</b> v${APP_VERSION}. Open source, no ads, no microtransactions. Your data is yours.</p>
     ${crashRow()}

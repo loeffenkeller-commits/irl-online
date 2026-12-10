@@ -3,7 +3,7 @@
    The UI listens to events emitted here (see on()/emit()). */
 'use strict';
 
-const APP_VERSION = '1.5.0';
+const APP_VERSION = '1.6.0';
 const STORE_KEY = 'irl-online.v1';
 
 /* ================= Utilities ================= */
@@ -1310,6 +1310,7 @@ function buildDigest() {
     legends, tip: DATA.tips[hashStr(t) % DATA.tips.length],
     season: { name: seasonName(), tier: seasonTier() },
     ev: digestEvent(),
+    coach: S.coach ? S.coach[weekStart(t)] || null : null,
     url: location.origin + location.pathname
   };
 }
@@ -1319,7 +1320,7 @@ function digestEvent() {
   if (typeof evCur !== 'function' || !S.events) return null;
   const cur = evCur(); if (!cur) return null;
   const th = evTheme(cur.theme), pct = Math.round(evPct(cur)), ti = evTierIdx(pct), nx = DATA.evTiers[ti + 1];
-  return { wk: cur.wk, name: th ? th.name : '', pct, next: nx ? nx.pct : 0, wild: !!(cur.wild && cur.wild[today()]) };
+  return { wk: cur.wk, name: th ? th.name : '', pct, next: nx ? nx.pct : 0, wild: !!(cur.wild && cur.wild[today()]), saga: cur.saga === 1 };
 }
 
 /* ================= Sync merge ================= */

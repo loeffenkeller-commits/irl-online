@@ -187,6 +187,7 @@ function seasonMini() {
 VIEWS.today = function () {
   const k = today(), rec = dayRec(k), rest = isRest(k);
   const banners = [];
+  if (typeof wrapBanner === 'function') { const wb = wrapBanner(); if (wb) banners.push(wb); }
   if (S.meta.pendingRecap) banners.push(`<button class="banner warn" data-act="recap">${ic('moon')}<span>Yesterday isn't sealed yet. Check off anything you did, then seal it.</span></button>`);
   if (rec.respawn) banners.push(`<div class="banner good">${ic('loop')}<span>Respawn active. ${perk('secondwind') ? 'Triple' : 'Double'} XP today and your rating recovers twice as fast for a few days.</span></div>`);
   if (isFreshStart(k) && !rest) banners.push(`<div class="banner fresh">${ic('seed')}<span>Fresh start. New ${k.endsWith('-01') ? 'month' : 'week'}, clean slate, +15% XP.</span></div>`);

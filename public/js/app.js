@@ -240,5 +240,6 @@ async function boot() {
   setInterval(tick, 20000);
   registerSW();
   if (typeof phoneBoot === 'function') phoneBoot();
+  if (typeof dailySnapshot === 'function') setTimeout(dailySnapshot, 1500);
 }
 document.addEventListener('DOMContentLoaded', boot);

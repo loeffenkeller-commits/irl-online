@@ -43,6 +43,7 @@ const mon = digest('2026-12-14', { ev: { wk: '2026-12-07', name: 'Week of Spark'
 r = duePushes(mon, P, at('2026-12-14', 9, 30, 1), { morning: '2026-12-14' });
 ok(r.some(x => x.key === 'draw') && !r.some(x => x.key === 'wild'), 'Monday: reminder to draw, last week\'s event is ignored');
 ok(!duePushes(digest('2026-12-14', { ev: { wk: '2026-12-14', name: 'Week of Ink' } }), P, at('2026-12-14', 9, 30, 1), {}).some(x => x.key === 'draw'), 'no draw reminder once drawn');
+ok(!duePushes(digest('2026-12-14', { ev: { wk: '2026-12-07', name: 'Week of Spark', saga: true } }), P, at('2026-12-14', 9, 30, 1), {}).some(x => x.key === 'draw'), 'no draw reminder when last week became a saga');
 
 r = duePushes(digest('2026-12-13'), P, at('2026-12-13', 17, 30, 0), { morning: '2026-12-13', wild: '2026-12-13' });
 const ld = r.find(x => x.key === 'lastday');

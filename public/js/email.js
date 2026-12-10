@@ -65,6 +65,21 @@
   function heroTop(d, greet, sub) {
     return '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr><td width="56" valign="middle"><table role="presentation" cellpadding="0" cellspacing="0" border="0"><tr><td width="48" height="48" align="center" valign="middle" bgcolor="' + C.head2 + '" style="background-color:' + C.head2 + ';border:2px solid ' + C.gold + ';border-radius:24px;font-size:26px;line-height:48px">' + esc(d.avatar || '🦊') + '</td></tr></table></td><td valign="middle" style="font-family:' + FONT + '"><div style="font-size:24px;font-weight:800;color:#FFFFFF;line-height:1.2">' + esc(greet) + '</div><div style="font-size:14px;color:#B8B3E6;margin-top:3px">' + esc(sub) + '</div></td></tr></table>';
   }
+  function weekOf(k) { var p = String(k).split('-').map(Number); var d = new Date(p[0], p[1] - 1, p[2]); return addDays(k, -((d.getDay() + 6) % 7)); }
+  // This week's event, if the save knows about one for the week of the email
+  function eventCard(d, kind) {
+    var e = d.ev; if (!e || !d.today || e.wk !== weekOf(d.today.k)) return '';
+    var pos = Math.round(Math.sqrt(Math.min(e.pct || 0, 1000) / 1000) * 100);
+    var sub = (e.pct || 0) + '% so far.' + (e.next ? ' Next medal at ' + e.next + '%.' : ' Every medal is yours.');
+    if (kind === 'morning' && !e.wild) sub += ' A new wildcard is waiting today.';
+    if (kind === 'evening' && !e.wild) sub += ' Today\'s wildcard expires at midnight.';
+    if (kind === 'weekly') sub = 'You finished at ' + (e.pct || 0) + '%' + (e.next ? '.' : ', every medal unlocked.') + (e.saga ? ' It continues next week as a saga.' : ' A new card waits for you Monday.');
+    return card(h2(e.name || 'This week\'s event', sub) + bar(pos, C.gold));
+  }
+  function coachCard(d) {
+    var c = d.coach; if (!c || !c.title) return '';
+    return card(h2('Weekly coach: ' + c.title, c.pattern ? esc(c.pattern) : '') + (c.wins && c.wins.length ? rows(c.wins.map(function (w) { return { icon: '✅', text: w }; })) : '') + (c.next && c.next.length ? '<div style="font-size:13px;font-weight:700;color:' + C.ink2 + ';margin:12px 0 4px 0">TRY NEXT WEEK</div>' + rows(c.next.map(function (w) { return { icon: '🧪', text: w }; })) : ''), { bg: '#F3F0FF', border: C.violet });
+  }
   function questGroups(day) {
     var order = ['morning', 'day', 'evening', 'night', 'anytime']; var out = '';
     order.forEach(function (b) {
@@ -85,6 +100,7 @@
     if ((day.todos || []).length) body += card(h2('Due today') + rows(day.todos.map(function (t) { return { icon: t.i, text: t.n }; })));
     if (day.outfit) body += card(h2('Your loadout', 'You picked <b>' + esc(day.outfit) + '</b> last night. Zero decisions this morning.'));
     if ((day.quests || []).length) body += card(h2("Today's quests", 'Start with the first one. Momentum does the rest.') + questGroups(day));
+    body += eventCard(d, 'morning');
     if ((d.bounties || []).length) body += card(h2('Daily bounties', 'Clear all three for a bonus chest.') + rows(d.bounties.map(function (b) { return { icon: b.i, text: b.n, right: '+' + b.x }; })));
     if (d.boss) body += card(h2('Weekly boss: ' + d.boss.n, d.boss.defeated ? 'Defeated. A new one shows up Monday.' : 'Every XP you earn this week hits it.') + bar(d.boss.pct, C.red) + '<div style="font-size:13px;color:' + C.ink3 + ';margin-top:6px">' + (d.boss.defeated ? 'Defeated' : d.boss.pct + '% HP left') + '</div>');
     body += card('<div style="font-size:13px;font-weight:700;color:' + C.violet + ';margin-bottom:6px">TIP</div><div style="font-size:15px;line-height:1.5;color:' + C.ink + '">' + esc(d.tip) + '</div>', { bg: '#F3F0FF', border: C.violet });
@@ -103,6 +119,7 @@
     if (t.stale && !t.rest) body += card(h2('Nothing logged today', 'Rough day or just forgot to open the app? Both happen. Even one quest before bed counts, and tomorrow is a fresh start either way.'), { bg: '#FFF4E5', border: '#E07A1F' });
     else if (!t.rest) body += card(h2(cleared ? 'Day cleared' : 'Not cleared yet', cleared ? (d.streak ? 'Your ' + d.streak + '-day streak is safe.' : 'Streak started.') + ' Rating ' + d.rating + ', ' + esc(d.rank) + '.' : 'You need ' + (d.streakMin || 50) + ' to clear. ' + ((d.streakMin || 50) - t.score) + ' points to go. A couple of the quick ones below will do it.'), { bg: cleared ? '#EAF8F0' : '#FFF4E5', border: cleared ? C.green : '#E07A1F' });
     if (t.wins.length) body += card(h2("Today's wins", t.wins.length + ' things done. Every one counted.') + rows(t.wins.slice(0, 12).map(function (w) { return { text: w }; })));
+    if (!t.stale) body += eventCard(d, 'evening');
     if (t.remaining.length && !t.rest) body += card(h2('2-minute rescue', 'Still open. Pick the easiest one and do the tiny version.') + rows(t.remaining.slice(0, 4).map(function (r) { return { icon: r.i, text: r.n, right: '+' + r.p + (t.stale ? ' XP' : ' pts') }; })));
     var prep = [{ icon: '👔', text: tomorrow.outfit ? 'Outfit set: ' + tomorrow.outfit : "Lay out tomorrow's outfit" }, { icon: '🎒', text: 'Pack your bag' }, { icon: '🔌', text: 'Phone on the charger, away from bed' }, { icon: '🌙', text: 'Lights out on time' }];
     body += card(h2("Tonight's prep", 'Make tomorrow-you\'s morning easy.') + rows(prep));
@@ -120,7 +137,7 @@
       var label = x.rest ? 'Town day' : (x.s == null ? 'no data' : x.s + (x.g ? ' ' + x.g : ''));
       return '<tr><td width="44" style="padding:7px 0;font-family:' + FONT + ';font-size:14px;font-weight:700;color:' + C.ink2 + '">' + esc(x.d) + '</td><td style="padding:7px 8px">' + (x.rest ? bar(0, C.violet, '#EFEAFE') : bar(x.s || 0, GRADE_COLORS[x.g] || C.violet)) + '</td><td width="74" align="right" style="padding:7px 0;font-family:' + FONT + ';font-size:14px;font-weight:700;color:' + C.ink + '">' + esc(label) + '</td></tr>';
     }).join('') + '</table>';
-    var body = card(h2('Daily scores') + days);
+    var body = card(h2('Daily scores') + days) + eventCard(d, 'weekly') + coachCard(d);
     var p = d.proj || {};
     body += card(h2('Future Sight', 'Where your life rating (now ' + p.start + ') lands in 30 days:') + rows([
       { icon: '🟢', text: 'Current pace', right: p.expected + ', ' + p.expRank },

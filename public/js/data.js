@@ -524,7 +524,7 @@ DATA.dopamineMenu = {
 };
 
 /* ---------- People ---------- */
-DATA.relations = ['Friend', 'Close friend', 'Family', 'Partner', 'Classmate', 'Coworker', 'Mentor', 'Student', 'Roommate', 'Teammate', 'Neighbor', 'Other'];
+DATA.relations = ['Friend', 'Close friend', 'Family', 'Crush', 'Dating', 'Partner', 'Classmate', 'Coworker', 'Mentor', 'Student', 'Roommate', 'Teammate', 'Neighbor', 'Other'];
 DATA.interactionTypes = {
   text: { name: 'Texted', icon: '💬', xp: 8 },
   call: { name: 'Called', icon: '📞', xp: 15 },

@@ -98,7 +98,8 @@ public/                 The app (no build step, plain HTML, CSS and JavaScript)
   js/view-*.js          The five screens plus Settings and onboarding
   js/email.js           Email templates (shared by the app and the Worker)
   js/app.js             Boot, events, reminders, cloud sync
-  js/data-events*.js    The 16 weekly events and the Heart path content
+  js/data-events*.js    The 24 weekly events (6 seasonal) and the Heart path content
+  js/data-dates.js      Date ideas for the Heart path
   js/events.js          Weekly event and Heart path engine
   js/view-events.js     Event screens, poster art, draw, scratch cards, lore quizzes
   js/qr.js              QR code maker for the sign-in code (loaded on demand)
@@ -106,6 +107,8 @@ public/                 The app (no build step, plain HTML, CSS and JavaScript)
   js/crash.js           Catches errors and reports them (see below)
   js/phone.js           Push notifications, Apple Health Shortcut, photo sync
   js/gm.js              The AI game master: tell the game, custom weeks, weekly coach
+  js/wrapped.js         Monthly and yearly Wrapped
+  js/backups.js         Restore points
   sw.js                 Offline support
 src/worker.js           Cloudflare Worker: saves, emails, AI, crash logs, push, Health, photos
 src/webpush.js          Push message encryption and signing (no libraries)
@@ -135,6 +138,15 @@ After you push a change, reload the app twice. The first reload fetches the new 
 - **Push notifications** (Settings → Notifications). Reminders arrive even when the app is closed: quest times, a morning plan, streak at risk in the evening, and the weekly event (Monday draw, wildcard before it expires, the last day). Quiet hours, and never more than two at once. Nothing to set up in Cloudflare: the Worker makes its own push keys the first time. On iPhone this needs iOS 16.4 or newer and the app added to your Home Screen (Share → Add to Home Screen), then turned on from there.
 - **Apple Health** (Settings → Apple Health). An iPhone Shortcut sends your steps, sleep and workouts to the Worker every evening; the app picks them up and pays XP the same as logging by hand. The app shows the exact steps to build the Shortcut.
 - **Photo sync.** See above.
+
+## Weekly events, seasons and sagas
+
+- **24 weeks.** Six are seasonal and only show up in their season: Winter Lights (December), Fresh Starts (early January), Bloom (spring), Long Days (summer), Spooky (October) and Harvest (November). When one is in season it is always one of Monday's three cards, marked SEASON.
+- **Sagas.** Love this week? On the event page, turn it into a two-week saga: next Monday you skip the draw, every mission resets so you can do it again, your percent carries over, and two extra medals open at 1500% and 2000%.
+- **Heart path.** Anyone in your Party marked Crush, Dating or Partner shows up on the Heart path, and logging a date or plans with them counts as a Heart rep. The date idea generator filters by cost and vibe and saves ideas as quests.
+- **Wrapped.** Stats → Wrapped plays your month or year as a story (XP, days cleared, best run, top quest, events, people) and ends on a card you can save or share. Today offers last month's Wrapped on the first three days of each month.
+- **Emails** now include this week's event progress, and the Sunday report includes your weekly coach recap.
+- **Restore points** (Settings → Your data). Each device keeps a copy of your save from the start of each of the last 7 days. With sync on, your Worker also keeps the save from before each day's first sync for 10 days, plus 5 you make by hand. Restoring keeps your current game as a restore point too, so it can be undone.
 
 ## The AI game master
 

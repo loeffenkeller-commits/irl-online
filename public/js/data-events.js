@@ -16,6 +16,11 @@ DATA.evTiers = [
   { pct: 750, name: 'Platinum', color: '#9FE7FF', gems: 70, chest: 'chest_legendary' },
   { pct: 1000, name: 'Mythic', color: '#FF5C9A', gems: 150, chest: 'chest_mythic' }
 ];
+// A saga is one week played for two. Its second chapter opens two more medals past Mythic.
+DATA.evSagaTiers = [
+  { pct: 1500, name: 'Saga', color: '#7FE3FF', gems: 120, chest: 'chest_legendary', rank: 'Saga Hero' },
+  { pct: 2000, name: 'Epic Saga', color: '#FF7AE0', gems: 200, chest: 'chest_mythic', rank: 'Saga Legend' }
+];
 DATA.evEditions = {
   standard: { name: 'Standard', w: 70, mult: 1, blurb: 'The classic print.' },
   foil: { name: 'Foil', w: 22, mult: 1.25, blurb: '+25% XP and gems all week.' },

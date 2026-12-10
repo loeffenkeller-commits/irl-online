@@ -179,8 +179,13 @@ function go(tab, sub) {
   try { sessionStorage.setItem('irl.tab', tab); } catch (e) { /* ignore */ }
   const swap = () => { renderNow(); if (tabChanged) window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' }); };
   // Slide between screens where the browser supports it (Safari 18+, Chrome); instant otherwise or with reduced motion.
-  if (changed && document.startViewTransition && typeof motionOK === 'function' && motionOK() && !SHEETS.length) {
-    try { document.startViewTransition(swap); return; } catch (e) { /* fall through */ }
+  if (changed && document.startViewTransition && typeof motionOK === 'function' && motionOK() && !SHEETS.length && !document.hidden && !document.querySelector('.ovl')) {
+    try {
+      const vt = document.startViewTransition(swap);
+      // A slow device can time the animation out; the screen still switches, so the error is not worth reporting
+      const quiet = () => {}; vt.ready.catch(quiet); vt.finished.catch(quiet); if (vt.updateCallbackDone) vt.updateCallbackDone.catch(quiet);
+      return;
+    } catch (e) { /* fall through */ }
   }
   swap();
 }

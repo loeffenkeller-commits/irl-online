@@ -26,6 +26,7 @@ function readPerson(p) {
 function personBody(p) {
   const b = bondState(p);
   return `<div class="person-detail"><div class="pd-head">${p.photo ? photoImg(p.photo, 'pd-photo', p.name) : `<span class="pd-ava">${esc(p.emoji || '🙂')}</span>`}<div><h3>${esc(p.name)}</h3><span class="muted">${esc(p.relation)}${p.birthday ? ', birthday ' + MONTHS[+p.birthday.slice(0, 2) - 1].slice(0, 3) + ' ' + (+p.birthday.slice(3)) : ''}</span><div>${hearts(p)} <span class="bond b-${b.key}">${b.label}</span> <span class="muted small">Bond level ${personLevel(p)}</span></div></div></div>
+    ${heartPerson(p) ? `<div class="pd-heart"><span>${ic('heart')}On your Heart path</span><div class="chips"><button class="chip" data-act="heart-date" data-id="${p.id}">💘 Went on a date</button><button class="chip" data-act="heart-plan" data-id="${p.id}">📅 Made plans</button></div></div>` : ''}
     <h3 class="mini-h">Log an interaction</h3><div class="field"><input id="pi-note" type="text" maxlength="200" placeholder="What did you talk about? (optional)" aria-label="Interaction note"></div>
     <div class="chips big">${Object.entries(DATA.interactionTypes).map(([id, t]) => `<button class="chip" data-act="person-log" data-id="${p.id}" data-t="${id}">${t.icon} ${t.name}</button>`).join('')}</div>
     <h3 class="mini-h">Notes</h3><textarea id="pd-notes" class="autosave" data-person="${p.id}" rows="4" placeholder="Things to remember about ${esc(p.name)}">${esc(p.notes || '')}</textarea>
@@ -35,7 +36,18 @@ function personBody(p) {
     <div class="field-inline"><input id="pg-new" type="text" maxlength="140" placeholder="Gift idea" aria-label="New gift idea"><button class="btn sm" data-act="gift-add" data-id="${p.id}">Add</button></div>
     ${p.log.length ? `<h3 class="mini-h">History</h3><ol class="history">${p.log.slice(0, 40).map(l => `<li><span>${(DATA.interactionTypes[l.type] || {}).icon || '💬'}</span><div><b>${(DATA.interactionTypes[l.type] || {}).name || 'Talked'}</b>${l.note ? ` <span>${esc(l.note)}</span>` : ''}<small>${prettyDate(dateKey(new Date(l.at)), 'short')}</small></div></li>`).join('')}</ol>` : ''}</div>`;
 }
-ACT['person-new'] = () => openSheet({ title: '🫂 Add to your party', body: personForm({}), foot: '<button class="btn gold wide" data-act="person-save">Add</button>' });
+ACT['person-new'] = (el) => openSheet({ title: el && el.dataset.rel ? '💘 Add someone' : '🫂 Add to your party', body: personForm(el && el.dataset.rel ? { relation: el.dataset.rel, emoji: '🙂' } : {}), foot: '<button class="btn gold wide" data-act="person-save">Add</button>' });
+/* People on your Heart path: anyone marked Crush, Dating or Partner */
+function heartPerson(p) { return ['Crush', 'Dating', 'Partner'].includes(p.relation); }
+function heartLog(el, e, rep, type, note) {
+  const p = S.people.find(x => x.id === el.dataset.id); if (!p) return;
+  logInteraction(p.id, type, note, originOf(el, e));
+  if (typeof heartRep === 'function') heartRep(rep, 1, originOf(el, e));
+  toast({ text: (rep === 'date' ? 'Date logged with ' : 'Plans made with ') + p.name + '. That is a Heart rep.', icon: rep === 'date' ? '💘' : '📅', kind: 'good' });
+  if (SHEETS.length && document.querySelector('.person-detail')) updateSheetBody(personBody(p)); else render();
+}
+ACT['heart-date'] = (el, e) => heartLog(el, e, 'date', 'irl', 'Date');
+ACT['heart-plan'] = (el, e) => heartLog(el, e, 'plan', 'text', 'Made plans'); 
 ACT['person-save'] = (el) => {
   if (!val('pp-n').trim()) { toast({ text: 'Add a name.', kind: 'bad' }); return; }
   if (el.dataset.id) { const p = S.people.find(x => x.id === el.dataset.id); if (p) readPerson(p); save(); closeSheet(); ACT['person-open']({ dataset: { id: p.id } }); }

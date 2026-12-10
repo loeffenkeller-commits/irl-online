@@ -131,6 +131,26 @@ await call('/api/photo/ph_test1234', 'DELETE');
 ok((await call('/api/photo/ph_test1234', 'GET')).status === 404 && !(await (await call('/api/photos', 'GET')).json()).ids.length, 'photo deletes');
 ok((await call('/api/photo/bad%20id!', 'GET')).status === 404 && (await call('/api/photo/ph_x', 'GET')).status === 404, 'bad photo ids are refused');
 
+// ---- 9. restore points ----
+let bl = await (await call('/api/backups', 'GET')).json();
+ok(bl.ok && bl.points.length === 0, 'no restore point before the second save');
+const s2 = JSON.parse(JSON.stringify(state)); s2.profile = { name: 'Keller' }; s2.hero = { xp: 999 };
+let rr = await (await call('/api/save', 'PUT', { state: s2, digest, baseRev: 1 })).json();
+bl = await (await call('/api/backups', 'GET')).json();
+ok(rr.ok && bl.points.length === 1 && bl.points[0].kind === 'daily', 'the first save of a day keeps the old save as a restore point');
+await call('/api/save', 'PUT', { state: s2, digest, baseRev: rr.rev });
+bl = await (await call('/api/backups', 'GET')).json();
+ok(bl.points.length === 1, 'only one daily restore point per day');
+const one = await (await call('/api/backups/' + bl.points[0].id, 'GET')).json();
+ok(one.ok && one.state && one.state.settings && !one.state.hero, 'a restore point gives back the save from before (no hero yet)');
+rr = await (await call('/api/backups', 'POST', {})).json();
+bl = await (await call('/api/backups', 'GET')).json();
+ok(rr.ok && bl.points.length === 2 && bl.points[0].kind === 'manual' && bl.points[0].xp === 999, 'a restore point can be made by hand, with level info');
+for (let i = 0; i < 7; i++) await call('/api/backups', 'POST', {});
+bl = await (await call('/api/backups', 'GET')).json();
+ok(bl.points.filter(x => x.kind === 'manual').length === 5 && bl.points.some(x => x.kind === 'daily'), 'old manual points are cleared, the daily one stays');
+ok((await call('/api/backups/nope-nope', 'GET')).status === 404, 'an unknown restore point is a 404');
+
 globalThis.fetch = realFetch;
 console.log(fails ? fails + ' FAILURES' : 'WORKER FLOW OK');
 process.exit(fails ? 1 : 0);

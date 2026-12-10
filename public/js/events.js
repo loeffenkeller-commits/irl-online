@@ -24,6 +24,7 @@ function evPts(m) { return DATA.evRarity[m.r].pts * (m.wild ? 2 : 1); }
 function evEdition(cur) { return DATA.evEditions[cur && cur.ed] || DATA.evEditions.standard; }
 function evMaxPct(th) { return evMissions(th).reduce((s, m) => s + evPts(m), 0) + 120 + evWilds(th).reduce((s, m) => s + evPts(m), 0); }
 function evTierIdx(pct) { let t = -1; DATA.evTiers.forEach((x, i) => { if (pct >= x.pct) t = i; }); return t; }
+function evTiersFor(cur) { return cur && cur.saga === 2 ? DATA.evTiers.concat(DATA.evSagaTiers) : DATA.evTiers; }
 function evRank(th, tier) { return tier >= 0 ? th.ranks[tier] : 'Unranked'; }
 
 /* ================= Week state ================= */
@@ -33,6 +34,7 @@ function evDaysLeft() { return 6 - ((weekday(today()) + 6) % 7); } // full days 
 // Close out last week's event and deal when a new week starts
 function evRoll() {
   const E = evState(), wk = evWeekKey(); let changed = false;
+  if (E.cur && E.cur.wk !== wk && E.cur.saga === 1 && addDays(E.cur.wk, 7) === wk) { evChapterTwo(E.cur, wk); changed = true; }
   if (E.cur && E.cur.wk !== wk) { evArchive(E.cur); changed = true; }
   if (E.deal && E.deal.wk !== wk) { E.deal = null; changed = true; }
   if (changed) save();
@@ -41,7 +43,7 @@ function evArchive(cur) {
   const E = evState(), th = evTheme(cur.theme), pct = evPct(cur), tier = evTierIdx(pct);
   if (E.history.some(h => h.wk === cur.wk)) { E.cur = null; return; }
   const done = th ? Object.keys(cur.prog).filter(id => { const m = evFind(th, id); return m && cur.prog[id] >= m.n; }).length : 0;
-  E.history.push({ wk: cur.wk, theme: cur.theme, ed: cur.ed, pct, tier, done, jackpots: cur.jackpots || 0, notes: cur.notes || {} });
+  E.history.push({ wk: cur.wk, theme: cur.theme, ed: cur.ed, pct, tier, done: done + (cur.ch1 ? cur.ch1.done || 0 : 0), jackpots: cur.jackpots || 0, notes: cur.notes || {}, saga: cur.saga === 2 ? cur.ch1.wk : undefined });
   if (E.history.length > 120) E.history.splice(0, E.history.length - 120);
   const b = E.best[cur.theme] || { pct: 0, tier: -1, weeks: 0 };
   E.best[cur.theme] = { pct: Math.max(b.pct, pct), tier: Math.max(b.tier, tier), weeks: b.weeks + 1 };
@@ -49,22 +51,45 @@ function evArchive(cur) {
   E.cur = null;
   S.counters.evWeeks = (S.counters.evWeeks || 0) + 1;
 }
+/* ================= Sagas: the same week, played for two ================= */
+// Week two starts fresh: every mission can be done again, wildcards come back, and the percent so far carries over.
+function evChapterTwo(c1, wk) {
+  const th = evTheme(c1.theme), lore = th ? evLoreMission(th) : null;
+  const lorePts = lore && c1.prog[lore.id] ? evPts(lore) : 0, perfect = c1.perfect ? 40 : 0;
+  const carry = Math.max(0, evPct(c1) - lorePts - perfect);
+  const prog = {}; if (lore && c1.prog[lore.id]) prog[lore.id] = 1;
+  S.events.cur = { wk, theme: c1.theme, ed: c1.ed, at: Date.now(), prog, aw: {}, wild: {}, quiz: c1.quiz, perfect: c1.perfect, tiers: (c1.tiers || []).slice(), jp: {}, jackpots: c1.jackpots || 0,
+    notes: Object.assign({}, c1.notes), saga: 2, carry, ch1: { wk: c1.wk, pct: evPct(c1), done: evDoneCount(c1) } };
+}
+function evMakeSaga() {
+  const cur = evCur(); if (!cur || cur.saga) return false;
+  cur.saga = 1; save(); emit('change'); return true;
+}
 function evCur() { evRoll(); const E = S.events; return E.cur && E.cur.wk === evWeekKey() ? E.cur : null; }
 
 /* ================= The draw ================= */
+function evInSeason(th, md) {
+  if (!th.season) return true;
+  const { from, to } = th.season;
+  return from <= to ? md >= from && md <= to : md >= from || md <= to; // a season can wrap past New Year
+}
 function evRollEdition() { return weighted(Object.keys(DATA.evEditions).map(id => ({ id, w: DATA.evEditions[id].w }))).id; }
 function evDeal() {
   const E = evState(), wk = evWeekKey(); evRoll();
   if (E.deal && E.deal.wk === wk) return E.deal;
   const recent = E.history.slice(-4).map(h => h.theme);
-  let pool = DATA.events.filter(t => !recent.includes(t.id));
-  if (pool.length < 3) pool = DATA.events.slice();
+  const always = DATA.events.filter(t => !t.season); // seasonal weeks only come up in their season (below)
+  let pool = always.filter(t => !recent.includes(t.id));
+  if (pool.length < 3) pool = always.slice();
   const cards = [];
   while (cards.length < 3 && pool.length) {
     const t = weighted(pool.map(x => ({ x, w: E.seen[x.id] ? 1 : 2.2 }))).x; // weeks you have never played turn up more
     pool = pool.filter(x => x !== t);
     cards.push({ theme: t.id, ed: evRollEdition() });
   }
+  // In season: one seasonal week is always one of the cards, unless you already played it this season
+  const md = wk.slice(5), seasonal = DATA.events.filter(t => t.season && evInSeason(t, md) && !E.history.some(h => h.theme === t.id && daysBetween(h.wk, wk) < 120));
+  if (seasonal.length && cards.length) { const t = seasonal[0]; cards[cards.length - 1] = { theme: t.id, ed: evRollEdition(), seasonal: true }; }
   // A custom week saved for this week takes the first card
   if (E.queued && evTheme(E.queued)) { cards[0] = { theme: E.queued, ed: evRollEdition(), custom: true }; E.queued = null; }
   E.deal = { wk, cards, picked: null, at: Date.now() };
@@ -102,9 +127,9 @@ function evPct(cur) {
   let p = 0;
   for (const id in cur.prog) { const m = evFind(th, id); if (m) p += evPts(m) * Math.min(cur.prog[id], m.n) / m.n; }
   if (cur.perfect) p += 40;
-  return Math.round(p);
+  return Math.round(p + (cur.carry || 0));
 }
-function evDoneCount(cur) { const th = evTheme(cur.theme); return Object.keys(cur.prog).filter(id => { const m = evFind(th, id); return m && cur.prog[id] >= m.n; }).length; }
+function evDoneCount(cur) { const th = evTheme(cur.theme); return Object.keys(cur.prog).filter(id => { const m = evFind(th, id); return m && cur.prog[id] >= m.n; }).length + (cur.ch1 ? cur.ch1.done || 0 : 0); }
 function evRevealed(cur, id) { return Object.keys(cur.wild || {}).some(k => cur.wild[k].id === id); }
 
 // Add (delta 1) or undo (delta -1) one step of a mission
@@ -146,14 +171,15 @@ function evAfterProgress(cur, th, pctBefore, out) {
   const pct = evPct(cur); out.pct = pct; out.pctBefore = pctBefore;
   S.counters.evBestPct = Math.max(S.counters.evBestPct || 0, pct);
   const ed = evEdition(cur);
-  DATA.evTiers.forEach((t, i) => {
+  evTiersFor(cur).forEach((t, i) => {
     if (pct < t.pct || cur.tiers.includes(i)) return;
     cur.tiers.push(i);
     const gems = Math.round(t.gems * ed.mult); S.hero.gems += gems; addItem(t.chest, 1);
     S.counters.evTiers = (S.counters.evTiers || 0) + 1;
+    const rank = th.ranks[i] || (t.rank + ' of ' + (th.short || th.name));
     let title = null;
-    if (i >= 2) { title = th.ranks[i]; if (!S.hero.titles.includes(title)) S.hero.titles.push(title); }
-    emit('ev-tier', { th, cur, i, tier: t, gems, rank: th.ranks[i], title });
+    if (i >= 2) { title = rank; if (!S.hero.titles.includes(title)) S.hero.titles.push(title); }
+    emit('ev-tier', { th, cur, i, tier: t, gems, rank, title });
   });
   checkAchievements();
 }

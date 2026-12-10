@@ -13,7 +13,8 @@ function evLoadFont(th) {
 }
 function evVars(th) {
   const p = th.pal;
-  return `--ea:${p.a};--eb:${p.b};--ec:${p.c};--ebg:${p.bg};--ebg2:${p.bg2};--eink:${p.ink};--ef:'${th.font}';--efs:${(EV_FS[th.base || th.id] || 1) * (th.custom && th.name.length > 16 ? 0.8 : 1)}`;
+  const look = th.base ? (DATA.events.find(t => t.id === th.base) || th) : th;
+  return `--ea:${p.a};--eb:${p.b};--ec:${p.c};--ebg:${p.bg};--ebg2:${p.bg2};--eink:${p.ink};--ef:'${th.font}';--efs:${(EV_FS[look.id] || look.fs || 1) * (th.custom && th.name.length > 16 ? 0.8 : 1)}`;
 }
 function evWord(th) { return th.name.replace(/^Week of /, ''); }
 function evDaysText() { const d = evDaysLeft(); return d === 0 ? 'Last day' : (d + 1) + ' days left'; }
@@ -183,7 +184,7 @@ const EV_ART = {
 const _evArtCache = {};
 function evArtSvg(th) {
   if (_evArtCache[th.id]) return _evArtCache[th.id];
-  const fn = EV_ART[th.base || th.id]; // a custom week borrows the art of the look it picked, laid out its own way
+  const key = th.base || th.id, fn = EV_ART[key] || (DATA.evArt && DATA.evArt[key]); // a custom week borrows the art of the look it picked, laid out its own way
   const body = fn ? fn(seeded(hashStr(th.id))) : '';
   return (_evArtCache[th.id] = `<svg class="evart" viewBox="0 0 400 240" preserveAspectRatio="xMidYMid slice" aria-hidden="true">${body}</svg>`);
 }
@@ -197,10 +198,11 @@ function evLadder(pct) {
   </div>`;
 }
 function evNextText(th, pct) {
-  const i = DATA.evTiers.findIndex(t => pct < t.pct);
-  if (i < 0) return pct >= 1000 ? `Overdrive. ${fmt(pct - 1000)}% past Mythic.` : '';
-  const t = DATA.evTiers[i];
-  return `${fmt(t.pct - pct)}% to ${t.name}: ${th.ranks[i]}`;
+  const cur = evCur(), tiers = evTiersFor(cur);
+  const i = tiers.findIndex(t => pct < t.pct);
+  if (i < 0) return pct >= 1000 ? `Overdrive. ${fmt(pct - tiers[tiers.length - 1].pct)}% past ${tiers[tiers.length - 1].name}.` : '';
+  const t = tiers[i];
+  return `${fmt(t.pct - pct)}% to ${t.name}: ${th.ranks[i] || t.rank + ' of ' + (th.short || evWord(th))}`;
 }
 function evPoster(th, cur, mode) {
   const ed = cur ? cur.ed : 'standard', pct = cur ? evPct(cur) : 0, tier = evTierIdx(pct);
@@ -208,7 +210,7 @@ function evPoster(th, cur, mode) {
   return `<div class="evp evp-${mode} ed-${ed}" style="${evVars(th)}" data-evfont="${th.id}">
     <div class="evp-art">${evArtSvg(th)}</div><div class="evp-shine" aria-hidden="true"></div>
     <div class="evp-body">
-      <div class="evp-top"><span class="evp-badge">${ed === 'standard' ? th.icon + ' This week' : '✦ ' + edName + ' edition'}</span>${cur ? `<span class="evp-days">${evDaysText()}</span>` : ''}</div>
+      <div class="evp-top"><span class="evp-badge">${ed === 'standard' ? th.icon + ' This week' : '✦ ' + edName + ' edition'}</span>${cur && cur.saga ? `<span class="evp-badge saga">${cur.saga === 2 ? 'Saga, week 2' : 'Saga, week 1'}</span>` : ''}${cur ? `<span class="evp-days">${evDaysText()}</span>` : ''}</div>
       <p class="evp-pre">Week of</p><h2 class="evp-title">${esc(evWord(th))}</h2>
       ${mode === 'page' ? `<p class="evp-tag">${esc(th.tag)}</p>` : ''}
       ${cur ? `<div class="evp-meter"><div class="evp-pct"><b>${fmt(pct)}<small>%</small></b><span>${tier >= 0 ? esc(th.ranks[tier]) + '<em>' + DATA.evTiers[tier].name + '</em>' : 'Unranked'}</span></div>${evLadder(pct)}<p class="evp-next">${esc(evNextText(th, pct))}</p></div>` : ''}
@@ -284,18 +286,23 @@ VIEWS.event = function () {
     <section class="ev-sec ev-lorecard ${loreDone ? 'done' : ''}"><div class="elc-txt"><span class="ev-kick">Lore drop</span><h3 class="ev-h">${esc(th.lore.title)}</h3><p class="ev-sub">${th.lore.read}-minute read, then a five-question quiz. Pass for +80%, ace it for +40% more.</p></div>
       <button class="btn ${loreDone ? 'ghost' : 'gold'}" data-act="ev-lore">${loreDone ? (cur.perfect ? '📖 Reread' : '📖 Go for a perfect score') : '📖 Read the lore'}</button></section>
     ${EV_GROUPS.map(([r, name, sub]) => { const ms = evMissions(th).filter(m => m.r === r); return ms.length ? `<section class="ev-sec"><h3 class="ev-h">${name} <small>+${DATA.evRarity[r].pts}% each</small></h3><p class="ev-sub">${sub}</p><div class="evm-list">${ms.map(m => evRow(th, cur, m)).join('')}</div></section>` : ''; }).join('')}
+    ${cur.saga === 2 ? `<section class="ev-sec ev-saga"><h3 class="ev-h">Saga, week two</h3><p class="ev-sub">Last week ended at ${fmt(cur.ch1.pct)}% and it all carried over. Every mission can be done again, and two saga medals open at 1500% and 2000%.</p></section>`
+      : cur.saga === 1 ? `<section class="ev-sec ev-saga"><h3 class="ev-h">This is a saga</h3><p class="ev-sub">Next Monday you skip the draw. ${esc(evWord(th))} continues for a second week: missions reset so you can do them again, your percent carries over, and two saga medals open past Mythic.</p></section>`
+      : `<section class="ev-sec ev-saga"><h3 class="ev-h">Want more of this week?</h3><p class="ev-sub">Turn it into a two-week saga. Next Monday you skip the draw and keep going with the same theme: every mission resets, your percent carries over, and two extra medals open at 1500% and 2000%.</p><button class="btn" data-act="ev-saga">${ic('loop')}Make it a two-week saga</button></section>`}
     <details class="ev-how"><summary>How weekly events work</summary>
       <p>Every Monday you draw one of three face-down cards, and that card is your week. Each mission adds percentage points. 100% clears the week. The ladder keeps going to Mythic at 1000%, and this week holds about ${fmt(evMaxPct(th))}% in total, so nobody is meant to finish everything. Do what you can, and learn something new on the way.</p>
       <p>Crossing each tier pays gems and a chest once. Gold and above adds the rank to your titles. Every finished mission has a small chance at a jackpot. The ${ed.name} edition multiplies XP and gems by ${ed.mult}.</p></details>
   </div>`;
 };
 
+ACT['ev-saga'] = () => confirmSheet('Make it a two-week saga?', 'Next Monday you skip the draw and this week keeps going for seven more days. Every mission resets so you can do it again, your percent carries over, and two saga medals open at 1500% and 2000%.', 'Make it a saga', () => { if (evMakeSaga()) { SFX.achieve(); toast({ text: 'Saga started. See you next week, same theme.', icon: '🔁', kind: 'good' }); render(); } });
+
 /* ---------- the draw ---------- */
 function evCardHtml(c, i, picked) {
   const th = evTheme(c.theme); evLoadFont(th);
   return `<div class="dcard ${picked === i ? 'flipped chosen' : picked != null ? 'flipped' : ''}" data-i="${i}">
     <button class="dc-inner" data-act="ev-pick" data-i="${i}" aria-label="Pick card ${i + 1}" ${picked != null ? 'disabled' : ''}>
-      <span class="dc-back ${c.custom ? 'mine' : ''}" aria-hidden="true"><span class="dc-sigil">${c.custom ? 'YOURS' : 'IRL'}</span></span>
+      <span class="dc-back ${c.custom ? 'mine' : c.seasonal ? 'season' : ''}" aria-hidden="true"><span class="dc-sigil">${c.custom ? 'YOURS' : c.seasonal ? 'SEASON' : 'IRL'}</span></span>
       <span class="dc-front ed-${c.ed}" style="${evVars(th)}">${evArtSvg(th)}<span class="dc-shine"></span><span class="dc-txt"><small>${c.ed === 'standard' ? 'Week of' : '✦ ' + DATA.evEditions[c.ed].name}</small><b>${esc(evWord(th))}</b></span></span>
     </button></div>`;
 }
@@ -489,6 +496,35 @@ ACT['ev-passport'] = () => {
 };
 
 /* ================= Heart page ================= */
+function heartPeopleSec() {
+  const ppl = S.people.filter(p => typeof heartPerson === 'function' && heartPerson(p));
+  return `<section class="ev-sec"><h3 class="ev-h">Your people</h3><p class="ev-sub">Anyone in your Party marked Crush, Dating or Partner shows up here. Dates and plans with them count as Heart reps.</p>
+    ${ppl.length ? `<div class="hp-people">${ppl.map(p => { const last = p.log.find(l => l.note === 'Date'); return `<div class="hp-person"><button class="hpp-main" data-act="person-open" data-id="${p.id}"><span class="hpp-ava">${p.photo ? photoImg(p.photo, '', p.name) : esc(p.emoji || '🙂')}</span><span><b>${esc(p.name)}</b><small>${esc(p.relation)}${last ? ', last date ' + ago(last.at) : ''}</small></span></button>
+      <div class="hpp-acts"><button class="btn sm" data-act="heart-date" data-id="${p.id}">💘 Date</button><button class="btn sm ghost" data-act="heart-plan" data-id="${p.id}">📅 Plans</button></div></div>`; }).join('')}</div>` : ''}
+    <button class="btn sm ghost" data-act="person-new" data-rel="Crush">${ICON.plus}Add someone</button></section>`;
+}
+/* Date ideas: filter by cost and vibe, shuffle, save one as a quest */
+const DATE_UI = { cost: 'any', vibe: 'any', seed: 0 };
+function dateIdeas() {
+  const list = (DATA.dateIdeas || []).filter(x => (DATE_UI.cost === 'any' || x.cost === DATE_UI.cost) && (DATE_UI.vibe === 'any' || x.vibe === DATE_UI.vibe));
+  const r = seeded(hashStr(today() + DATE_UI.cost + DATE_UI.vibe) + DATE_UI.seed), pool = list.slice(), out = [];
+  while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(r() * pool.length), 1)[0]);
+  return out;
+}
+function dateIdeasSec() {
+  const chip = (k, v, label) => `<button class="chip ${DATE_UI[k] === v ? 'on' : ''}" data-act="date-filter" data-k="${k}" data-v="${v}">${label}</button>`;
+  const ideas = dateIdeas();
+  return `<section class="ev-sec hp-dates" id="hp-dates"><h3 class="ev-h">Date ideas</h3><p class="ev-sub">For a first date, a fifth, or a friend you want to know better.</p>
+    <div class="chips">${chip('cost', 'any', 'Any cost')}${chip('cost', 'free', 'Free')}${chip('cost', 'cheap', 'Cheap')}${chip('cost', 'treat', 'Treat')}</div>
+    <div class="chips" style="margin-top:6px">${chip('vibe', 'any', 'Any vibe')}${chip('vibe', 'chill', 'Chill')}${chip('vibe', 'active', 'Active')}${chip('vibe', 'creative', 'Creative')}</div>
+    <div class="date-list">${ideas.length ? ideas.map(x => `<div class="date-idea"><b>${esc(x.t)}</b><p>${esc(x.d)}</p><div class="di-meta"><span>${x.cost === 'free' ? 'Free' : x.cost === 'cheap' ? 'Cheap' : 'Treat'}</span><span>${x.vibe}</span><span>${x.when === 'any' ? 'Any time' : x.when === 'day' ? 'Daytime' : 'Evening'}</span><button class="btn sm ghost" data-act="date-save" data-t="${esc(x.t)}">Save as a quest</button></div></div>`).join('') : '<p class="muted">No ideas match both filters. Loosen one.</p>'}</div>
+    <button class="btn sm" data-act="date-shuffle">${ic('loop')}Three more</button></section>`;
+}
+function refreshDates() { const s = document.getElementById('hp-dates'); if (s) s.outerHTML = dateIdeasSec(); }
+ACT['date-filter'] = (el) => { DATE_UI[el.dataset.k] = el.dataset.v; DATE_UI.seed = 0; SFX.tick(); refreshDates(); };
+ACT['date-shuffle'] = () => { DATE_UI.seed++; SFX.tick(); refreshDates(); };
+ACT['date-save'] = (el) => { const x = (DATA.dateIdeas || []).find(i => i.t === el.dataset.t); if (!x) return; addTodo({ name: 'Date idea: ' + x.t, icon: '💘', stat: 'cha', diff: x.cost === 'treat' ? 'hard' : 'medium', notes: x.d }); toast({ text: 'Saved to your quests. Pick a day for it.', icon: '💘', kind: 'good' }); };
+
 const HEART_TH = { id: 'heart', name: 'Heart path', font: 'Playfair Display', fontSpec: 'Playfair+Display:ital,wght@1,700;1,900', pal: { bg: '#170610', bg2: '#3B0B25', a: '#FF5C8A', b: '#FFB38A', c: '#FFE0EA', ink: '#FFEFF4' } };
 function heartRing(frac, label) {
   const R = 46, C = 2 * Math.PI * R;
@@ -508,6 +544,8 @@ VIEWS.heart = function () {
       <div class="rep-grid">${DATA.heart.reps.map(x => `<div class="rep"><button class="rep-btn" data-act="heart-rep" data-id="${x.id}"><span class="rep-ic">${x.icon}</span><span class="rep-name">${esc(x.name)}</span>${todayReps[x.id] ? `<b class="rep-n">×${todayReps[x.id]}</b>` : ''}</button>${todayReps[x.id] ? `<button class="rep-undo" data-act="heart-rep-undo" data-id="${x.id}" aria-label="Undo one: ${esc(x.name)}">−</button>` : ''}</div>`).join('')}</div></section>
     ${DATA.heart.chapters.map(ch => { const ms = heartMissions().filter(m => m.ch === ch.id), dn = ms.filter(m => H.done[m.id]).length; return `<section class="ev-sec hp-ch"><div class="hpc-h"><span class="hpc-ic">${ch.icon}</span><div><h3 class="ev-h">${esc(ch.name)} <small>${dn} of ${ms.length}</small></h3><p class="ev-sub">${esc(ch.blurb)}</p></div></div>
       <div class="evm-list">${ms.map(m => `<div class="evm r-r ${H.done[m.id] ? 'done' : ''}"><button class="evm-check" data-act="heart-toggle" data-id="${m.id}" aria-label="${H.done[m.id] ? 'Undo' : 'Complete'}: ${esc(m.t)}">${H.done[m.id] ? ICON.check : ''}</button><div class="evm-main static"><b>${esc(m.t)}</b><span class="evm-d">${esc(m.d)}</span>${m.why ? `<span class="hp-why">🔬 ${esc(m.why)}</span>` : ''}</div></div>`).join('')}</div></section>`; }).join('')}
+    ${heartPeopleSec()}
+    ${dateIdeasSec()}
     <section class="ev-sec hp-habits"><h3 class="ev-h">Heart habits</h3><p class="ev-sub">Four small routines: talk to someone new, go where people gather, look after your look, make plans.</p>
       ${added >= 4 ? '<p class="muted">✅ All four are in your routine.</p>' : `<button class="btn gold" data-act="heart-habits">Add them to my routine</button>`}</section>
   </div>`;

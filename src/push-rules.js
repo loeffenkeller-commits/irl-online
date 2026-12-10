@@ -23,6 +23,7 @@ export function duePushes(d, prefs, t, last) {
   const due = (at, key, span) => t.minutes >= at && t.minutes - at < (span || 90) && last[key] !== t.date;
   const wk = weekStartOf(t.date, t.weekday);
   const ev = d.ev && d.ev.wk === wk ? d.ev : null;
+  const sagaGoesOn = !!(d.ev && d.ev.saga && d.ev.wk === addDays(wk, -7)); // last week was made a saga: no draw this Monday
 
   // Timed quests, at their time (20-minute window so a 15-minute cron never misses one)
   if (P.quests) {
@@ -40,7 +41,7 @@ export function duePushes(d, prefs, t, last) {
   }
   // Weekly event: draw on Monday, wildcard before it expires, last day on Sunday
   if (P.event) {
-    if (!ev && t.weekday === 1 && due(hm('09:00'), 'draw', 600)) out.push({ key: 'draw', title: '🃏 New week, new event', body: 'Three face-down cards. One becomes your whole week.', tag: 'irl-draw', url: '/#event' });
+    if (!ev && !sagaGoesOn && t.weekday === 1 && due(hm('09:00'), 'draw', 600)) out.push({ key: 'draw', title: '🃏 New week, new event', body: 'Three face-down cards. One becomes your whole week.', tag: 'irl-draw', url: '/#event' });
     if (ev && !(fresh && ev.wild) && due(hm('19:00'), 'wild', 180)) out.push({ key: 'wild', title: '🎟️ Today\'s wildcard expires at midnight', body: (ev.name || 'This week') + ': scratch it for a double-points mission.', tag: 'irl-wild', url: '/#event' });
     if (ev && t.weekday === 0 && due(hm('17:00'), 'lastday', 180)) out.push({ key: 'lastday', title: '⏳ Last day of ' + (ev.name || 'this week\'s event'), body: (ev.pct || 0) + '% so far.' + (ev.next ? ' Next medal at ' + ev.next + '%.' : ' Every mission still counts.'), tag: 'irl-lastday', url: '/#event' });
   }

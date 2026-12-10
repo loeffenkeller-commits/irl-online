@@ -24,6 +24,7 @@ run "Push encryption (RFC 8291 example)" node push.test.mjs
 run "When notifications are due" node push-rules.test.mjs
 run "Worker end to end: push, Health, photos" node worker-flow.test.mjs
 run "AI game master checks" node ai-game.test.mjs
+run "Emails: event progress and coach" node email.test.js
 run "QR encoder (all versions)" node qr.test.js ../public/js/qr.js /tmp/qr_samples.json
 run "QR decode with OpenCV" python3 -I qr_decode.py /tmp/qr_samples.json
 run "Offline and reloads (Cloudflare-like server)" python3 sw_test.py
@@ -33,6 +34,7 @@ run "Crash reports" python3 crash_test.py
 run "Today and every screen (redesign)" python3 today_test.py
 run "Phone features in the browser" python3 phone_test.py
 run "AI game master in the browser" python3 gm_test.py
+run "Seasons, sagas, Heart, Wrapped, restore points" python3 depth_test.py
 echo
 [ -n "$flaky" ] && echo "Passed only on retry:${flaky#,}"
 [ $fail = 0 ] && echo "ALL SUITES PASSED" || echo "SOME SUITES FAILED"

@@ -10,7 +10,7 @@ import { sendPush, makeVapidKeys } from './webpush.js';
 import { duePushes, PUSH_DEFAULTS } from './push-rules.js';
 import { weekPrompt, checkPrompt, sanitizeWeek, applyCheck, logPrompt, sanitizeLog, coachPrompt, sanitizeCoach } from './ai-game.js';
 
-const VERSION = '1.5.0';
+const VERSION = '1.6.0';
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 const CODE_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const REGISTRY = '__registry__';
@@ -101,6 +101,9 @@ async function api(req, env, ctx, url) {
     const out = await pushToVault(env, vault, [{ key: 'test', title: '🔔 Notifications work', body: 'This is how IRL Online will nudge you. Tap to open the app.', tag: 'irl-test' }], url.origin);
     return json(out, out.ok ? 200 : 400);
   }
+  if (p === '/api/backups') return vault.fetch('https://vault/backups', { method: req.method === 'POST' ? 'POST' : 'GET' });
+  const bkm = p.match(/^\/api\/backups\/([A-Za-z0-9-]{6,40})$/);
+  if (bkm && req.method === 'GET') return vault.fetch('https://vault/backups/' + bkm[1]);
   if (p === '/api/shortcut' && req.method === 'POST') return healthIn(req, vault);
   if (p === '/api/health-data' && req.method === 'GET') return vault.fetch('https://vault/health');
   if (p === '/api/photos' && req.method === 'GET') return vault.fetch('https://vault/photos');
@@ -139,6 +142,8 @@ export class Vault {
       if (!body || typeof body.state !== 'object' || !body.state) return json({ ok: false, error: 'Missing state' }, 400);
       const meta = (await this.storage.get('meta')) || { rev: 0 };
       if (!body.force && meta.rev > 0 && body.baseRev !== meta.rev) return json({ ok: false, error: 'conflict', rev: meta.rev }, 409);
+      // Once a day, keep the save as it was before today's first sync: a restore point
+      if (meta.rev > 0) { const tz = ((await this.storage.get('email')) || {}).tz; await this.backup(localNow(tz).date, 'daily'); }
       await this.putBig('state', JSON.stringify(body.state));
       const rev = meta.rev + 1, updatedAt = Date.now();
       const st = body.state.settings || {}, em = st.email || {};
@@ -188,6 +193,18 @@ export class Vault {
       await this.storage.put('subs', subs);
       return json({ ok: true, devices: subs.length });
     }
+    if (p === '/backups' && req.method === 'GET') return json({ ok: true, points: ((await this.storage.get('bk:index')) || []).map(({ id, at, kind, size, level, xp, name }) => ({ id, at, kind, size, level, xp, name })) });
+    if (p === '/backups' && req.method === 'POST') {
+      const id = 'manual-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+      const made = await this.backup(id, 'manual');
+      return made ? json({ ok: true, id }) : json({ ok: false, error: 'Nothing synced yet to back up' }, 404);
+    }
+    const bk = p.match(/^\/backups\/([A-Za-z0-9-]{6,40})$/);
+    if (bk && req.method === 'GET') {
+      const idx = (await this.storage.get('bk:index')) || [], e = idx.find(x => x.id === bk[1]);
+      if (!e) return json({ ok: false, error: 'No such restore point' }, 404);
+      return new Response('{"ok":true,"id":' + JSON.stringify(e.id) + ',"at":' + e.at + ',"state":' + await this.getBig('bk:' + e.id) + '}', { headers: JSON_HEADERS });
+    }
     if (p === '/health' && req.method === 'GET') return json({ ok: true, days: (await this.storage.get('health')) || {} });
     if (p === '/health' && req.method === 'POST') {
       const { date, vals } = await req.json();
@@ -235,6 +252,21 @@ export class Vault {
       return json({ ok: true });
     }
     return json({ ok: false, error: 'Not found' }, 404);
+  }
+  // Copy the stored save into a restore point (once per id). Keeps 10 daily and 5 manual ones.
+  async backup(id, kind) {
+    const idx = (await this.storage.get('bk:index')) || [];
+    if (idx.some(x => x.id === id)) return false;
+    const str = await this.getBig('state'); if (!str || str === 'null') return false;
+    let info = {}; try { const s = JSON.parse(str); info = { level: s.hero ? s.hero.xp : 0, name: s.profile ? s.profile.name : '' }; } catch (e) { /* keep going */ }
+    await this.putBig('bk:' + id, str);
+    idx.unshift({ id, at: Date.now(), kind, size: str.length, xp: info.level || 0, name: info.name || '' });
+    const keep = [], drop = [];
+    let daily = 0, manual = 0;
+    for (const x of idx) { if ((x.kind === 'manual' ? ++manual <= 5 : ++daily <= 10)) keep.push(x); else drop.push(x); }
+    for (const x of drop) await this.deleteBytes('bk:' + x.id);
+    await this.storage.put('bk:index', keep);
+    return true;
   }
   async putBig(prefix, str) { return this.putBytes(prefix, new TextEncoder().encode(str)); }
   async getBig(prefix) { const n = (await this.storage.get(prefix + ':n')) || 0; if (!n) return 'null'; return new TextDecoder().decode(await this.getBytes(prefix)); }
