@@ -364,7 +364,7 @@ pre.example { background: var(--bg-0); border: 1px solid var(--line); border-rad
 @keyframes spinSlow { to { transform: rotate(360deg); } }
 
 /* quick trackers */
-.trackers { display: grid; grid-template-columns: repeat(auto-fill, minmax(62px, 1fr)); gap: 6px; margin: 0 0 18px; }
+.trackers { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; margin: 0 0 18px; }
 .tslot { position: relative; --tc: var(--gold); }
 .tslot.water { --tc: var(--mana); } .tslot.steps { --tc: var(--vital); } .tslot.meals { --tc: var(--warn); } .tslot.sleep { --tc: var(--epic); } .tslot.mood { --tc: #FF86C8; }
 .tmain { width: 100%; display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px 8px; background: var(--bg-1); border: 1px solid var(--line); border-radius: var(--r-md); position: relative; color: var(--ink); transition: transform .12s, border-color .15s; }

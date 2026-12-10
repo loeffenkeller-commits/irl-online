@@ -3,7 +3,7 @@
    so edits you push show up after one reload. Bump VERSION to force a clean update.
    Page loads are cached under the app's root URL, never under index.html: Cloudflare answers
    /index.html with a redirect to /, and browsers refuse a redirected response for a page load. */
-const VERSION = 'irl-online-v1.3.0';
+const VERSION = 'irl-online-v1.3.1';
 const FONT_CACHE = 'irl-fonts-v1';
 // These versions cached that redirect and broke every reload, so a new version replaces them at once
 const BROKEN = ['irl-online-v1.0.0', 'irl-online-v1.1.0'];

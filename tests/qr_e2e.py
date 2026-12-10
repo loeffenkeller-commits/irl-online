@@ -101,6 +101,8 @@ async def main():
         await pa.wait_for_selector('#qr-status.ok', timeout=10000); await pa.wait_for_timeout(400)
         await pa.screenshot(path=f'{SHOTS}/qr-1-show.png')
         a = json.loads(await pa.evaluate(STATE_JS)); code = a['code']
+        # confetti, toasts and +XP pops are drawn above everything and can cover the code in a screenshot
+        await pa.add_style_tag(content='#fx, #toasts, #floats { display: none !important; }')
         link = None
         for _ in range(6):  # the sheet may still be sliding in; try a few frames
             png = await (await pa.query_selector('#qr-card')).screenshot(); open('/tmp/qr-card.png', 'wb').write(png)

@@ -309,7 +309,7 @@ ACT['export'] = () => {
   const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'irl-online-backup-' + today() + '.json'; document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000); toast({ text: 'Backup downloaded. Photos are not included.', icon: '⬇️' });
 };
-ACT['reset'] = () => confirmSheet('Reset everything?', 'This wipes your character, quests, history and notes on this device. Export a backup first if you might want it back.', 'Reset game', () => { try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ } location.reload(); }, true);
+ACT['reset'] = () => confirmSheet('Reset everything?', 'This wipes your character, quests, history and notes on this device. Export a backup first if you might want it back.', 'Reset game', () => { wipeSave(); location.reload(); }, true);
 
 /* ================= Onboarding ================= */
 const OB = { step: 0, name: '', avatar: '🦊', classId: 'scholar', wake: '07:30', bed: '23:30', rest: [0, 6], legends: [] };

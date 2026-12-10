@@ -3,7 +3,7 @@
    The UI listens to events emitted here (see on()/emit()). */
 'use strict';
 
-const APP_VERSION = '1.3.0';
+const APP_VERSION = '1.3.1';
 const STORE_KEY = 'irl-online.v1';
 
 /* ================= Utilities ================= */
@@ -140,8 +140,10 @@ function loadState() {
 }
 
 let _saveTimer = null;
+let _wiped = false; // set when the save is being erased, so nothing writes it back before the reload
+function wipeSave() { _wiped = true; clearTimeout(_saveTimer); _saveTimer = null; try { localStorage.removeItem(STORE_KEY); } catch (e) { /* ignore */ } }
 function save(now) {
-  if (!S) return;
+  if (!S || _wiped) return;
   S.updatedAt = Date.now();
   S.meta.dirty = true;
   clearTimeout(_saveTimer);
@@ -152,7 +154,7 @@ function save(now) {
   };
   if (now) write(); else _saveTimer = setTimeout(write, 250);
 }
-function flushSave() { if (_saveTimer) { clearTimeout(_saveTimer); _saveTimer = null; try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } } }
+function flushSave() { if (_saveTimer && !_wiped) { clearTimeout(_saveTimer); _saveTimer = null; try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } } }
 
 /* ================= Photos (IndexedDB) ================= */
 const PhotoDB = (() => {

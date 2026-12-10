@@ -5,7 +5,7 @@
    - Workers AI: read a schedule from a photo, shatter a task into steps */
 import '../public/js/email.js';
 
-const VERSION = '1.3.0';
+const VERSION = '1.3.1';
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 const CODE_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const REGISTRY = '__registry__';

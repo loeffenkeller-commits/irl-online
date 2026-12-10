@@ -1,7 +1,7 @@
 const fs = require('fs'), vm = require('vm');
 const store = {};
 const ctx = { console, Math, Date, JSON, Intl, setTimeout, clearTimeout, Promise,
-  localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } },
+  localStorage: { getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; }, removeItem: k => { delete store[k]; } },
   location: { origin: 'https://irl.example.workers.dev', pathname: '/' } };
 ctx.window = ctx; ctx.globalThis = ctx;
 vm.createContext(ctx);
@@ -90,5 +90,9 @@ ok(run(`buyPerk('golden')`) === true, 'buy perk');
 // insights & habit stats run without error
 run('insights(); habitStats(30); records();');
 ok(true, 'insights/habits/records run');
+// Reset game: a save still waiting to be written must not bring the old game back
+run('save(true); S.profile.name = "Pending"; save();');
+run('wipeSave(); flushSave(); save(true);');
+ok(run('localStorage.getItem(STORE_KEY)') === null, 'reset is not undone by a pending save');
 console.log(fails ? fails + ' FAILURES' : 'ALL PASS');
 process.exit(fails ? 1 : 0);
