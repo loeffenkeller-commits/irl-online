@@ -3,7 +3,7 @@
    The UI listens to events emitted here (see on()/emit()). */
 'use strict';
 
-const APP_VERSION = '1.1.1';
+const APP_VERSION = '1.2.0';
 const STORE_KEY = 'irl-online.v1';
 
 /* ================= Utilities ================= */
@@ -94,7 +94,8 @@ function defaultState() {
     counters: {
       quests: 0, dailies: 0, todos: 0, wins: 0, water: 0, steps: 0, focusMin: 0, focusRuns: 0, chests: 0, spins: 0, photos: 0,
       crits: 0, bestCombo: 0, jackpots: 0, goldEarned: 0, xpEarned: 0, rewards: 0, fullBounties: 0, interactions: 0, tools: 0,
-      timeSense: 0, triaged: 0, bosses: 0, sDays: 0, splusDays: 0, earlyMornings: 0, clearedDays: 0, best10k: 0, seasonMax: 0, legendTiers: 0
+      timeSense: 0, triaged: 0, bosses: 0, sDays: 0, splusDays: 0, earlyMornings: 0, clearedDays: 0, best10k: 0, seasonMax: 0, legendTiers: 0,
+      evDraws: 0, evShiny: 0, evMissions: 0, evTiers: 0, evWeeks: 0, evBestPct: 0, scratches: 0, heartMissions: 0, heartReps: 0
     },
     tags: {},
     dailies: [], todos: [], goals: [], legendsActive: [], trophies: {}, achievements: {},
@@ -102,7 +103,9 @@ function defaultState() {
     people: [], notes: [], inbox: [], photos: [], loadouts: [], outfitPlan: {},
     laundry: { last: null, run: null }, schedule: [], rewards: [], trackersCustom: [],
     boss: null, season: null, focus: { active: null, log: [] }, timers: [],
-    dopamine: clone(DATA.dopamineMenu), login: { last: null, idx: 0 }, deleted: {}
+    dopamine: clone(DATA.dopamineMenu), login: { last: null, idx: 0 }, deleted: {},
+    events: { cur: null, deal: null, history: [], seen: {}, best: {}, lore: {}, last: null },
+    heart: { done: {}, reps: {}, aw: {} }
   };
 }
 
@@ -508,7 +511,7 @@ function award(o) {
   ensureSeason().xp += xp;
   const dmg = damageBoss(xp); rec.bossDmg = (rec.bossDmg || 0) + dmg;
   if (o.src !== 'tracker') feedPet(Math.max(1, Math.round(o.base / 4)));
-  if (['daily', 'todo', 'bounty', 'win', 'focus'].includes(o.src)) progressEggs(1);
+  if (['daily', 'todo', 'bounty', 'win', 'focus', 'event', 'heart'].includes(o.src)) progressEggs(1);
   let drop = null;
   if (!o.noLoot) drop = rollDrop(o.diff || 'easy');
   const res = { xp, gold, crit, combo, rested, drop, dmg, stat, origin: o.origin, label: o.label, src: o.src };
@@ -982,6 +985,7 @@ function rollover() {
   S.meta.lastDay = t;
   const rec = dayRec(t);
   todaysBounties(); ensureBoss(); ensureSeason();
+  if (typeof evRoll === 'function') evRoll();
   if (!rec.login) { rec.login = true; events.login = claimLogin(); }
   S.effects = S.effects.filter(e => e.until > Date.now());
   S.hero.combo = { n: 0, at: 0 };
@@ -1337,5 +1341,6 @@ function mergeState(local, remote) {
   out.hero.frames = Array.from(new Set((newer.hero.frames || []).concat(older.hero.frames || [])));
   out.hero.titles = Array.from(new Set((newer.hero.titles || []).concat(older.hero.titles || [])));
   out.hero.xp = Math.max(newer.hero.xp || 0, older.hero.xp || 0);
+  if (typeof evMerge === 'function') evMerge(out, older);
   return out;
 }

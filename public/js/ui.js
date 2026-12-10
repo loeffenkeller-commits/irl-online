@@ -86,7 +86,7 @@ function renderDock() {
       <span class="xp-track"><i class="xp-fill" style="width:${(li.pct * 100).toFixed(2)}%"></i>${restedPct > 0 ? `<i class="xp-rested" style="left:${(li.pct * 100).toFixed(2)}%;width:${(restedPct * 100).toFixed(2)}%"></i>` : ''}<span class="xp-ticks"></span></span>
       <span class="xp-num">${fmt(li.into)}<small>/${fmt(li.need)}</small></span></button>`;
   const tabs = document.getElementById('tabs');
-  if (tabs) tabs.innerHTML = [['today', 'Today'], ['quests', 'Quests'], ['hero', 'Hero'], ['world', 'World'], ['stats', 'Stats']].map(([id, label]) => `<button class="${UI.tab === id ? 'on' : ''}" data-act="go" data-tab="${id}" aria-current="${UI.tab === id ? 'page' : 'false'}">${ICON[id]}<span>${label}</span>${id === 'hero' && (S.hero.sp > 0 || seasonClaimable() > 0) ? '<i class="dot"></i>' : ''}</button>`).join('');
+  if (tabs) tabs.innerHTML = [['today', 'Today'], ['quests', 'Quests'], ['hero', 'Hero'], ['world', 'World'], ['stats', 'Stats']].map(([id, label]) => { const on = UI.tab === id || (id === 'today' && (UI.tab === 'event' || UI.tab === 'heart')); return `<button class="${on ? 'on' : ''}" data-act="go" data-tab="${id}" aria-current="${on ? 'page' : 'false'}">${ICON[id]}<span>${label}</span>${id === 'hero' && (S.hero.sp > 0 || seasonClaimable() > 0) ? '<i class="dot"></i>' : ''}${id === 'today' && S.events && !S.events.cur && UI.tab !== 'event' ? '<i class="dot"></i>' : ''}</button>`; }).join('');
 }
 function seasonClaimable() { const s = ensureSeason(); let n = 0; for (let i = 1; i <= seasonTier(); i++) if (!s.claimed.includes(i)) n++; return n; }
 
@@ -107,6 +107,7 @@ function renderNow() {
 }
 function hydrate(root) {
   root.querySelectorAll('img[data-photo]').forEach(async img => { const u = await PhotoDB.url(img.dataset.photo); if (u) img.src = u; else img.classList.add('missing'); });
+  if (typeof hydrateEvents === 'function') hydrateEvents(root);
 }
 function go(tab, sub) {
   if (sub) UI.sub[tab] = sub;

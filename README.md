@@ -12,6 +12,8 @@ No ads, no microtransactions, no tracking. Open source and yours.
 
 | | |
 |---|---|
+| **Weekly events** | Every Monday you pick one of three face-down cards, and it becomes your week: Film, Flavor, Silicon, Self, Spark, the Wild, Sound, the City, Canvas, Play, the Cosmos, Water, Good, Ink, Discovery or Making. Each week has its own poster art, typeface and colors, 20+ missions from quick hits to legend-tier asks, a scratch-card wildcard every day, and a lore story with a timeline quiz (NVIDIA, the birth of hip-hop, Apollo 11, Bob Ross and more). 100% clears the week, the ladder runs to Mythic at 1000%, and there is more on offer than anyone can finish. Cards come in Standard, Foil, Prismatic and Mythic editions that multiply rewards, and finished missions can hit a jackpot. Your Passport collects every week you played, with your notes. |
+| **Heart path** | Its own page for meeting someone: six chapters from Main Character Energy to Keep the Spark, social reps you log in one tap with a weekly goal, a Charm rank, research notes on why each habit works, and four Heart habits you can add to your routine. |
 | **Daily score and grade** | Every day is scored 0 to 100 from your routine (65%) and your vitals: sleep, water, steps, meals (35%). Grades go F, D, C, B, A, S, S+. Score 50 or more to **clear the day**. |
 | **Life rating and ranks** | A running average of your daily scores: Iron, Bronze, Silver, Gold, Platinum, Diamond, Master, Legend. |
 | **Future Sight** | Your rating history plus four futures: Peak, Current pace, Realistic, and If you stop. A what-if slider shows where any daily average would take you. |
@@ -95,6 +97,9 @@ public/                 The app (no build step, plain HTML, CSS and JavaScript)
   js/view-*.js          The five screens plus Settings and onboarding
   js/email.js           Email templates (shared by the app and the Worker)
   js/app.js             Boot, events, reminders, cloud sync
+  js/data-events*.js    The 16 weekly events and the Heart path content
+  js/events.js          Weekly event and Heart path engine
+  js/view-events.js     Event screens, poster art, draw, scratch cards, lore quizzes
   js/qr.js              QR code maker for the sign-in code (loaded on demand)
   vendor/jsQR.js        QR scanner library (loaded only when you scan)
   sw.js                 Offline support

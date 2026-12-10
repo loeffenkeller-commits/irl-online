@@ -169,8 +169,8 @@ VIEWS.today = function () {
   const cta = !rec.checkin ? `<button class="cta checkin" data-act="checkin"><span class="cta-ic">🌅</span><span><b>Respawn check-in</b><small>Log sleep and energy, then spin the wheel</small></span>${ICON.chevron}</button>`
     : spinsLeft() > 0 ? `<button class="cta spin" data-act="spin"><span class="cta-ic wheel-ic">🎡</span><span><b>Spin the wheel</b><small>${spinsLeft()} spin${spinsLeft() > 1 ? 's' : ''} ready</small></span>${ICON.chevron}</button>` : '';
   const tip = DATA.tips[hashStr(k) % DATA.tips.length];
-  const left = `${scoreCard()}${cta}${upNextCard()}${trackerBar()}<div class="blocks">${blocksHtml()}</div>`;
-  const right = `${bountiesHtml()}${weeklyHtml()}${winsHtml()}${bossHtml()}${seasonMini()}<section class="panel tip"><span class="kicker">Tip</span><p>${esc(tip)}</p></section>`;
+  const left = `${scoreCard()}${typeof evTodayCard === 'function' ? evTodayCard() : ''}${cta}${upNextCard()}${trackerBar()}<div class="blocks">${blocksHtml()}</div>`;
+  const right = `${typeof heartTodayCard === 'function' ? heartTodayCard() : ''}${bountiesHtml()}${weeklyHtml()}${winsHtml()}${bossHtml()}${seasonMini()}<section class="panel tip"><span class="kicker">Tip</span><p>${esc(tip)}</p></section>`;
   return `<div class="view today">
     <header class="day-h"><div><h1>${DAY_NAMES[weekday(k)]}, ${MONTHS[keyToDate(k).getMonth()].slice(0, 3)} ${keyToDate(k).getDate()}</h1><p class="muted">${rest ? 'Town day' : 'Active day'}${S.hero.streak ? ', ' + S.hero.streak + '-day streak' : ''}</p></div>
       <button class="chip ${rec.survival ? 'on' : ''}" data-act="survival-toggle" aria-pressed="${rec.survival}" title="Only the basics count today">🛟 Survival</button></header>
