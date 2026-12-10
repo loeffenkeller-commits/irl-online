@@ -3,7 +3,7 @@
    The UI listens to events emitted here (see on()/emit()). */
 'use strict';
 
-const APP_VERSION = '1.3.1';
+const APP_VERSION = '1.4.0';
 const STORE_KEY = 'irl-online.v1';
 
 /* ================= Utilities ================= */
@@ -84,7 +84,8 @@ function defaultState() {
       trackers: { sleep: true, water: true, steps: true, meals: true, mood: true, kcal: false, protein: false, caffeine: false, weight: false },
       streakMin: 50, sound: true, haptics: true, motion: 'auto', theme: 'twilight', frame: 'basic', notify: false, comboMin: 10,
       email: { on: false, to: '', morning: '07:30', evening: '21:00', weekly: true },
-      sync: { on: false, code: '', last: 0 }, tz, laundryWash: 45, laundryDry: 60
+      sync: { on: false, code: '', last: 0 }, tz, laundryWash: 45, laundryDry: 60, photoSync: true,
+      push: { on: false, morning: true, quests: true, streak: true, event: true, quietFrom: '22:30', quietTo: '07:00' }
     },
     hero: {
       xp: 0, gold: 0, gems: 0, sp: 0, statXP: { str: 0, vit: 0, int: 0, spi: 0, cha: 0, dis: 0 },
@@ -1307,8 +1308,17 @@ function buildDigest() {
     boss: { n: bd.name, i: bd.icon, pct: Math.round((b.hp / b.max) * 100), defeated: b.defeated },
     legends, tip: DATA.tips[hashStr(t) % DATA.tips.length],
     season: { name: seasonName(), tier: seasonTier() },
+    ev: digestEvent(),
     url: location.origin + location.pathname
   };
+}
+
+// This week's event, for push reminders (the Worker cannot run the game, so it gets the facts it needs)
+function digestEvent() {
+  if (typeof evCur !== 'function' || !S.events) return null;
+  const cur = evCur(); if (!cur) return null;
+  const th = evTheme(cur.theme), pct = Math.round(evPct(cur)), ti = evTierIdx(pct), nx = DATA.evTiers[ti + 1];
+  return { wk: cur.wk, name: th ? th.name : '', pct, next: nx ? nx.pct : 0, wild: !!(cur.wild && cur.wild[today()]) };
 }
 
 /* ================= Sync merge ================= */

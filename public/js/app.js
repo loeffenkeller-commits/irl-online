@@ -43,7 +43,7 @@ async function syncPush(force) {
   try {
     flushSave();
     const r = await api('/api/save', { state: S, digest: buildDigest(), baseRev: S.meta.rev || 0, force: !!force }, 'PUT');
-    if (r && r.ok) { S.meta.rev = r.rev; S.meta.dirty = false; S.settings.sync.last = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } return true; }
+    if (r && r.ok) { S.meta.rev = r.rev; S.meta.dirty = false; S.settings.sync.last = Date.now(); try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) { /* ignore */ } emit('synced'); return true; }
     if (r && r._status === 409) { await syncPull(); return syncPush(true); }
     return false;
   } catch (e) { return false; } finally { _pushing = false; }
@@ -238,5 +238,6 @@ async function boot() {
   document.body.classList.add('ready');
   setInterval(tick, 20000);
   registerSW();
+  if (typeof phoneBoot === 'function') phoneBoot();
 }
 document.addEventListener('DOMContentLoaded', boot);

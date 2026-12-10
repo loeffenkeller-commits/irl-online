@@ -35,16 +35,15 @@ function settingsBody(focus) {
     <div class="field-row"><div class="field"><label for="f-theme">Theme</label><select id="f-theme" data-set="settings.theme">${S.hero.themes.map(id => `<option value="${id}" ${st.theme === id ? 'selected' : ''}>${DATA.themes[id].name}</option>`).join('')}</select></div><div class="field"><label for="f-frame">Frame</label><select id="f-frame" data-set="settings.frame">${S.hero.frames.map(id => `<option value="${id}" ${st.frame === id ? 'selected' : ''}>${DATA.frames[id].name}</option>`).join('')}</select></div></div>
     <div class="field-row">${numF('settings.laundryWash', 'Washer timer', st.laundryWash, 10, 180, 5, 'min')}${numF('settings.laundryDry', 'Dryer timer', st.laundryDry, 10, 240, 5, 'min')}</div>
   </section>
-  <section class="set-sec"><h3>Reminders</h3>
-    <p class="hint">Reminders fire for quests that have a reminder time, for focus runs and for laundry. On iPhone, add this app to your Home Screen first, then turn notifications on. Emails (below) work even when the app is closed.</p>
-    <button class="btn" data-act="notify-on">${typeof Notification !== 'undefined' && Notification.permission === 'granted' ? '✅ Notifications are on' : '🔔 Turn on notifications'}</button>
-  </section>
+  <section class="set-sec" id="set-push"><h3>Notifications</h3><div id="set-push-body">${typeof pushSection === 'function' ? pushSection() : ''}</div></section>
+  <section class="set-sec" id="set-health"><h3>Apple Health</h3>${typeof healthSection === 'function' ? healthSection() : ''}</section>
   <section class="set-sec ${focus === 'email' ? 'focus' : ''}" id="set-cloud"><h3>Cloud sync and email</h3>
     ${be ? `<p class="hint ok">Connected to your Cloudflare backend.${BACKEND.email ? ' Email sending is set up.' : ' Email is not set up yet: add a RESEND_API_KEY secret in Cloudflare (see the README).'}${BACKEND.ai ? ' AI features are on.' : ''}</p>` : `<p class="hint">No backend found, so everything stays on this device. Deploy the repo to Cloudflare Workers to turn on sync across devices, emails and AI schedule import. The README walks you through it.</p>`}
     ${tog('settings.sync.on', 'Sync across devices', 'Backs up to your Cloudflare Worker', st.sync.on)}
     <div class="btn-row"><button class="btn sm gold" data-act="qr-show">📱 Show sign-in QR</button><button class="btn sm ghost" data-act="link-device">🔗 Sign in to an existing save</button></div>
     ${st.sync.code ? `<div class="field"><label>Your save code</label><div class="field-inline"><input type="text" readonly value="${esc(st.sync.code)}" id="sync-code" aria-label="Save code"><button class="btn sm" data-act="copy-code">Copy</button></div><p class="hint">This code is your login. To play on another device, show the sign-in QR and scan it there, or paste this code under Sign in to an existing save. Keep it private.</p></div>` : ''}
     ${st.sync.last ? `<p class="hint">Last synced ${ago(st.sync.last)}.</p>` : ''}
+    ${tog('settings.photoSync', 'Sync photos too', 'Copies your photos to your Worker so your other devices show them', st.photoSync !== false)}
     <h4 class="mini-h">Email reports</h4>
     ${tog('settings.email.on', 'Send me emails', 'Needs sync on', st.email.on)}
     <div class="field"><label for="f-email">Email address</label><input id="f-email" type="email" data-set="settings.email.to" value="${esc(st.email.to)}" placeholder="you@gmail.com" autocomplete="email"><p class="hint">With Resend's free test sender, this must be the same email you signed up to Resend with.</p></div>
@@ -52,7 +51,7 @@ function settingsBody(focus) {
     ${tog('settings.email.weekly', 'Weekly report on Sunday evenings', 'Replaces the Sunday evening debrief', st.email.weekly)}
     <div class="btn-row"><button class="btn sm" data-act="email-test" data-t="morning">Send test morning</button><button class="btn sm" data-act="email-test" data-t="evening">Send test evening</button><button class="btn sm" data-act="email-test" data-t="weekly">Send test weekly</button></div>
   </section>
-  <section class="set-sec"><h3>Your data</h3><p class="hint">Everything lives on this device unless sync is on. Photos stay on the device either way.</p>
+  <section class="set-sec"><h3>Your data</h3><p class="hint">Everything lives on this device unless sync is on. With sync on, photos are copied too unless you turn that off above.</p>
     <div class="btn-row"><button class="btn sm" data-act="export">⬇️ Export backup</button><label class="btn sm">⬆️ Import backup<input type="file" accept="application/json,.json" hidden data-change="import"></label><button class="btn sm danger ghost" data-act="reset">Reset game</button></div></section>
   <section class="set-sec about"><h3>About</h3>
     <p><b>IRL Online</b> v${APP_VERSION}. Open source, no ads, no microtransactions. Your data is yours.</p>

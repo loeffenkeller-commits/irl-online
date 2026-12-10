@@ -50,6 +50,7 @@ const ICON = {
   undo: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>',
   hammer: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14.5 6.5l3 3M12 4l6.5 6.5-2.5 2.5L9.5 6.5zM11 11l-7 7a1.4 1.4 0 0 0 2 2l7-7"/></svg>',
   pencil: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20l1-4.5L15.5 5a2.1 2.1 0 0 1 3 3L8 18.5zM13.5 7l3 3"/></svg>',
+  bell: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 16.5V11a6 6 0 0 1 12 0v5.5l1.5 2h-15zM10 20.5a2 2 0 0 0 4 0"/></svg>',
   candle: '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 10h6v10.5H9zM12 10V7.5"/><path d="M12 2.8c1.4 1.6 2 2.7 2 3.6a2 2 0 0 1-4 0c0-.9.6-2 2-3.6z"/></svg>'
 };
 /* An interface icon at text size (class "ic"). Content icons such as quest emoji stay emoji. */
@@ -164,7 +165,11 @@ function renderNow() {
   hydrate(main);
 }
 function hydrate(root) {
-  root.querySelectorAll('img[data-photo]').forEach(async img => { const u = await PhotoDB.url(img.dataset.photo); if (u) img.src = u; else img.classList.add('missing'); });
+  root.querySelectorAll('img[data-photo]').forEach(async img => {
+    let u = await PhotoDB.url(img.dataset.photo);
+    if (!u && typeof fetchRemotePhoto === 'function') { img.classList.add('loading'); u = await fetchRemotePhoto(img.dataset.photo); img.classList.remove('loading'); }
+    if (u) img.src = u; else img.classList.add('missing');
+  });
   if (typeof hydrateEvents === 'function') hydrateEvents(root);
 }
 function go(tab, sub) {

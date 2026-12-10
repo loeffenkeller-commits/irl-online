@@ -121,7 +121,7 @@ ACT['photo-open'] = (el) => {
     foot: `<button class="btn ghost" data-act="photo-del" data-id="${p.id}">${ICON.trash}</button><button class="btn gold wide" data-act="photo-save" data-id="${p.id}">Save</button>` });
 };
 ACT['photo-save'] = (el) => { const p = S.photos.find(x => x.id === el.dataset.id); if (p) { p.caption = val('ph-cap'); p.kind = val('ph-kind'); p.u = Date.now(); save(); } closeSheet(); render(); };
-ACT['photo-del'] = (el) => { confirmSheet('Delete photo?', 'It will be removed from this device.', 'Delete', async () => { const id = el.dataset.id; S.photos = S.photos.filter(x => x.id !== id); S.deleted[id] = Date.now(); try { await PhotoDB.del(id); } catch (e) { /* ignore */ } save(); closeSheet(true); render(); }, true); };
+ACT['photo-del'] = (el) => { confirmSheet('Delete photo?', S.settings.sync.on && S.settings.photoSync !== false ? 'It will be removed from this device and your synced devices.' : 'It will be removed from this device.', 'Delete', async () => { const id = el.dataset.id; S.photos = S.photos.filter(x => x.id !== id); S.deleted[id] = Date.now(); try { await PhotoDB.del(id); } catch (e) { /* ignore */ } save(); closeSheet(true); render(); }, true); };
 
 /* ================= Wardrobe & laundry ================= */
 function wardrobeView() {

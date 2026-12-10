@@ -3,14 +3,14 @@
    so edits you push show up after one reload. Bump VERSION to force a clean update.
    Page loads are cached under the app's root URL, never under index.html: Cloudflare answers
    /index.html with a redirect to /, and browsers refuse a redirected response for a page load. */
-const VERSION = 'irl-online-v1.3.1';
+const VERSION = 'irl-online-v1.4.0';
 const FONT_CACHE = 'irl-fonts-v1';
 // These versions cached that redirect and broke every reload, so a new version replaces them at once
 const BROKEN = ['irl-online-v1.0.0', 'irl-online-v1.1.0'];
 const SHELL = [
   './', 'js/crash.js', 'fonts/big-shoulders-display.woff', 'fonts/silkscreen.woff', 'css/app.css', 'manifest.webmanifest',
   'js/data.js', 'js/data-events.js', 'js/data-events-2.js', 'js/core.js', 'js/events.js', 'js/fx.js', 'js/charts.js', 'js/email.js', 'js/ui.js',
-  'js/view-today.js', 'js/view-quests.js', 'js/view-hero.js', 'js/view-world.js', 'js/view-stats.js', 'js/view-settings.js', 'js/view-events.js', 'js/app.js',
+  'js/view-today.js', 'js/view-quests.js', 'js/view-hero.js', 'js/view-world.js', 'js/view-stats.js', 'js/view-settings.js', 'js/view-events.js', 'js/phone.js', 'js/app.js',
   'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png', 'icons/apple-touch-icon.png'
 ];
 
@@ -65,11 +65,30 @@ self.addEventListener('fetch', e => {
   })());
 });
 
+/* Push notifications sent by the Worker (see src/push-rules.js for what gets sent and when) */
+self.addEventListener('push', e => {
+  let m = {};
+  try { m = e.data ? e.data.json() : {}; } catch (err) { m = { title: 'IRL Online', body: e.data ? e.data.text() : '' }; }
+  e.waitUntil(self.registration.showNotification(m.title || 'IRL Online', {
+    body: m.body || '', tag: m.tag || 'irl', renotify: !!m.tag,
+    icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', data: { url: m.url || './' }
+  }));
+});
+
+// Tapping a notification opens the app (or brings it forward) on the right screen
 self.addEventListener('notificationclick', e => {
   e.notification.close();
+  const target = new URL((e.notification.data && e.notification.data.url) || './', self.registration.scope).href;
   e.waitUntil((async () => {
     const all = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const c of all) { if ('focus' in c) return c.focus(); }
-    if (self.clients.openWindow) return self.clients.openWindow('./');
+    for (const c of all) {
+      if ('focus' in c) { await c.focus(); if (target !== c.url && 'navigate' in c && target.includes('#')) { try { c.postMessage({ type: 'open', url: target }); } catch (err) { /* ignore */ } } return; }
+    }
+    if (self.clients.openWindow) return self.clients.openWindow(target);
   })());
+});
+
+// The subscription can be replaced by the browser; tell the app so it signs the new one up
+self.addEventListener('pushsubscriptionchange', e => {
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(all => all.forEach(c => c.postMessage({ type: 'resubscribe' }))));
 });

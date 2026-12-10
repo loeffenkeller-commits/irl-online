@@ -1349,6 +1349,14 @@ body[data-evbg] { background: radial-gradient(900px 520px at 50% -160px, color-m
   .float-txt { animation: floatUp 1s linear forwards !important; animation-duration: 1s !important; }
 }
 
+/* ---------- phone features: setup guide ---------- */
+.guide { margin: 10px 0 16px; padding: 0; list-style: none; counter-reset: g; display: grid; gap: 10px; }
+.guide li { counter-increment: g; position: relative; padding: 2px 0 2px 40px; display: grid; gap: 2px; font-size: 14px; color: var(--ink-2); line-height: 1.45; }
+.guide li::before { content: counter(g); position: absolute; left: 0; top: 0; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; font: 700 17px/1 var(--font-display); color: var(--gold-ink); background: var(--gold); }
+.guide li b { color: var(--ink); font-size: 15px; }
+.guide code { font-size: 13px; background: var(--bg-3); border-radius: 5px; padding: 1px 5px; color: var(--ink); }
+img.loading { opacity: .4; }
+
 /* ---------- crash list (Settings > About) ---------- */
 .crash-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
 .crash-list li { padding: 10px 12px; border-radius: 10px; background: var(--card2, rgba(255,255,255,.05)); display: grid; gap: 3px; word-break: break-word; }

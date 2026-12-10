@@ -104,14 +104,17 @@ public/                 The app (no build step, plain HTML, CSS and JavaScript)
   js/qr.js              QR code maker for the sign-in code (loaded on demand)
   vendor/jsQR.js        QR scanner library (loaded only when you scan)
   js/crash.js           Catches errors and reports them (see below)
+  js/phone.js           Push notifications, Apple Health Shortcut, photo sync
   sw.js                 Offline support
-src/worker.js           Cloudflare Worker: saves, emails, AI, crash logs
+src/worker.js           Cloudflare Worker: saves, emails, AI, crash logs, push, Health, photos
+src/webpush.js          Push message encryption and signing (no libraries)
+src/push-rules.js       Which reminders are due, checked every 15 minutes
 tests/                  Automatic tests (run on GitHub on every push)
 wrangler.jsonc          Cloudflare config
 ```
 
 - **Local-first.** Everything saves instantly to your device, so every tap is instant. Cloud sync is optional and happens in the background.
-- **Photos stay on your device** (IndexedDB). They are not uploaded or synced.
+- **Photos** are kept on each device (IndexedDB). With sync on, they are also copied to your Worker so your other devices show them. Turn that off in Settings with *Sync photos too*.
 - **Day rollover** happens at 4 am by default, so late nights count for the right day. You can change it in Settings.
 - **AI features** use Cloudflare Workers AI's free daily allowance: reading a schedule from a photo, and breaking a task into steps. Without AI, task shattering falls back to built-in templates.
 
@@ -124,6 +127,12 @@ Everything is editable on the GitHub website. Open a file, click the pencil, com
 - **Change colors or fonts:** the top of `public/css/app.css`. Themes only change colors; type, spacing and corner sizes are shared.
 
 After you push a change, reload the app twice. The first reload fetches the new files in the background, and the second one shows them.
+
+## Phone features
+
+- **Push notifications** (Settings → Notifications). Reminders arrive even when the app is closed: quest times, a morning plan, streak at risk in the evening, and the weekly event (Monday draw, wildcard before it expires, the last day). Quiet hours, and never more than two at once. Nothing to set up in Cloudflare: the Worker makes its own push keys the first time. On iPhone this needs iOS 16.4 or newer and the app added to your Home Screen (Share → Add to Home Screen), then turned on from there.
+- **Apple Health** (Settings → Apple Health). An iPhone Shortcut sends your steps, sleep and workouts to the Worker every evening; the app picks them up and pays XP the same as logging by hand. The app shows the exact steps to build the Shortcut.
+- **Photo sync.** See above.
 
 ## Tests and crash reports
 
