@@ -1253,3 +1253,9 @@ body[data-evbg] { background: radial-gradient(900px 520px at 50% -160px, color-m
   *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
   .float-txt { animation: floatUp 1s linear forwards !important; animation-duration: 1s !important; }
 }
+
+/* ---------- crash list (Settings > About) ---------- */
+.crash-list { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 8px; }
+.crash-list li { padding: 10px 12px; border-radius: 10px; background: var(--card2, rgba(255,255,255,.05)); display: grid; gap: 3px; word-break: break-word; }
+.crash-list .hint { font-size: 12px; }
+.crash-n { font-size: 12px; opacity: .75; margin-left: 4px; }

@@ -56,6 +56,7 @@ function settingsBody(focus) {
     <div class="btn-row"><button class="btn sm" data-act="export">⬇️ Export backup</button><label class="btn sm">⬆️ Import backup<input type="file" accept="application/json,.json" hidden data-change="import"></label><button class="btn sm danger ghost" data-act="reset">Reset game</button></div></section>
   <section class="set-sec about"><h3>About</h3>
     <p><b>IRL Online</b> v${APP_VERSION}. Open source, no ads, no microtransactions. Your data is yours.</p>
+    ${crashRow()}
     <p class="hint">Design notes: ADHD is better treated as a problem of doing what you know at the right time than of knowing what to do, so the game puts reminders, timers and rewards right where the action happens. Daily quests can carry if-then plans, a tool that research links to better self-control in kids with ADHD. Mondays and the 1st of each month are fresh starts. The toolkit borrows from CBT programs for adult ADHD: organizing, reducing distraction, and adaptive thinking. This is a game, not treatment. If you are struggling, talk to a professional.</p>
   </section>`;
 }
@@ -63,6 +64,23 @@ function openSettings(focus) {
   closeSheet(true);
   openSheet({ title: '⚙️ Settings', full: true, cls: 'settings-sheet', body: settingsBody(focus), mount: sh => { if (focus) { const el = sh.querySelector('#set-cloud'); if (el) setTimeout(() => el.scrollIntoView({ block: 'start' }), 120); } } });
 }
+function crashRow() {
+  const n = window.crashLog ? crashLog.list().length : 0;
+  return n ? `<div class="btn-row"><button class="btn sm ghost" data-act="crash-list">🐛 Recent errors on this device (${n})</button></div>` : '<p class="hint">No errors recorded on this device.</p>';
+}
+function crashBody() {
+  const l = window.crashLog ? crashLog.list() : [];
+  if (!l.length) return '<p class="muted">No errors recorded on this device.</p>';
+  return `<p class="muted">These are also in the Cloudflare dashboard under Workers, irl-online, Logs. Copy them into a chat if something keeps breaking.</p>
+    <ol class="crash-list">${l.map(r => `<li><b>${esc(r.msg)}</b>${r.n > 1 ? ` <span class="crash-n">×${r.n}</span>` : ''}<span class="hint">${esc(new Date(r.t).toLocaleString())} · v${esc(r.v || '?')} · ${esc(r.view || '')}${r.where ? ' · ' + esc(r.where) : ''}</span></li>`).join('')}</ol>`;
+}
+ACT['crash-list'] = () => openSheet({ title: '🐛 Recent errors', body: crashBody(), foot: '<button class="btn ghost" data-act="crash-clear">Clear</button><button class="btn" data-act="crash-copy">Copy all</button>' });
+ACT['crash-copy'] = async () => {
+  const text = JSON.stringify(crashLog.list(), null, 1);
+  try { await navigator.clipboard.writeText(text); toast({ text: 'Errors copied.', icon: '📋' }); }
+  catch (e) { toast({ text: 'Could not copy on this browser.', icon: '📋', kind: 'bad' }); }
+};
+ACT['crash-clear'] = () => { crashLog.clear(); closeSheet(); toast({ text: 'Error list cleared.', icon: '🧹' }); const b = document.querySelector('.settings-sheet .about'); if (b) updateSheetBody(settingsBody()); };
 ACT['settings'] = (el) => openSettings(el && el.dataset.sec);
 ACT['set-avatar'] = (el) => { S.profile.avatar = el.dataset.v; $$('#set-ava .chip').forEach(c => c.classList.toggle('on', c === el)); save(); renderHUD(); };
 ACT['set-rest'] = (el) => { const d = +el.dataset.v; const i = S.settings.restDays.indexOf(d); if (i >= 0) S.settings.restDays.splice(i, 1); else S.settings.restDays.push(d); el.classList.toggle('on'); save(); render(); };

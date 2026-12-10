@@ -5,7 +5,7 @@
    - Workers AI: read a schedule from a photo, shatter a task into steps */
 import '../public/js/email.js';
 
-const VERSION = '1.2.0';
+const VERSION = '1.2.1';
 const JSON_HEADERS = { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' };
 const CODE_RE = /^[A-Za-z0-9_-]{20,64}$/;
 const REGISTRY = '__registry__';
@@ -32,9 +32,22 @@ export default {
   async scheduled(event, env, ctx) { ctx.waitUntil(runEmails(env)); }
 };
 
+// Crash reports from the app (public/js/crash.js). They show up in the Cloudflare dashboard under Workers, irl-online, Logs.
+async function clientLog(req) {
+  const body = (await req.text()).slice(0, 8192);
+  let r = null;
+  try { r = JSON.parse(body); } catch (e) { /* not JSON: ignore */ }
+  if (r && typeof r === 'object') {
+    const pick = (k, n) => String(r[k] == null ? '' : r[k]).slice(0, n);
+    console.error('[app crash]', JSON.stringify({ kind: pick('kind', 20), msg: pick('msg', 300), where: pick('where', 120), version: pick('v', 20), screen: pick('view', 40), browser: pick('ua', 160), stack: pick('stack', 1500) }));
+  }
+  return new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store' } });
+}
+
 async function api(req, env, ctx, url) {
   const p = url.pathname;
   if (p === '/api/health') return json({ ok: true, app: 'irl-online', version: VERSION, sync: !!env.VAULT, email: !!env.RESEND_API_KEY, ai: !!env.AI });
+  if (p === '/api/log' && req.method === 'POST') return clientLog(req);
 
   const code = req.headers.get('X-Save-Code') || '';
   if (!CODE_RE.test(code)) return json({ ok: false, error: 'Missing or invalid save code. Turn on sync in Settings first.' }, 401);

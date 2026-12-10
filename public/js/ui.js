@@ -100,8 +100,9 @@ function renderNow() {
   const main = document.getElementById('main'); if (!main) return;
   const fn = VIEWS[UI.tab] || VIEWS.today;
   let html = '';
-  try { html = fn(); } catch (e) { console.error(e); html = `<div class="view">${empty('🐛', 'This screen hit a bug', String(e && e.message || e), '<button class="btn" data-act="go" data-tab="today">Back to Today</button>')}</div>`; }
+  try { html = fn(); } catch (e) { console.error(e); if (window.crashLog) crashLog.report('screen', e && e.message || e, e && e.stack, 'screen ' + UI.tab); html = `<div class="view">${empty('🐛', 'This screen hit a bug', String(e && e.message || e), '<button class="btn" data-act="go" data-tab="today">Back to Today</button>')}</div>`; }
   main.innerHTML = html;
+  document.body.dataset.view = UI.tab;
   if (_lastTab !== UI.tab) { _lastTab = UI.tab; }
   hydrate(main);
 }

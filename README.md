@@ -102,8 +102,10 @@ public/                 The app (no build step, plain HTML, CSS and JavaScript)
   js/view-events.js     Event screens, poster art, draw, scratch cards, lore quizzes
   js/qr.js              QR code maker for the sign-in code (loaded on demand)
   vendor/jsQR.js        QR scanner library (loaded only when you scan)
+  js/crash.js           Catches errors and reports them (see below)
   sw.js                 Offline support
-src/worker.js           Cloudflare Worker: saves, emails, AI
+src/worker.js           Cloudflare Worker: saves, emails, AI, crash logs
+tests/                  Automatic tests (run on GitHub on every push)
 wrangler.jsonc          Cloudflare config
 ```
 
@@ -121,6 +123,11 @@ Everything is editable on the GitHub website. Open a file, click the pencil, com
 - **Change colors or fonts:** the top of `public/css/app.css`
 
 After you push a change, reload the app twice. The first reload fetches the new files in the background, and the second one shows them.
+
+## Tests and crash reports
+
+- **Tests run on every push.** GitHub runs the whole test suite in the cloud (the **Actions** tab of the repo). A green check next to a commit means the game engine, the Worker, offline reloads, QR sign-in, weekly events and crash reports all still work. A red X means something broke; open it to see which check failed. Screenshots from the run are attached to it.
+- **Crash reports.** If the app hits an error on any of your devices, it is saved on that device (**Settings → About → Recent errors**) and written to the Cloudflare logs (**Workers & Pages → irl-online → Logs**). Only the error message, the screen, the app version and the browser name are sent.
 
 ## License
 

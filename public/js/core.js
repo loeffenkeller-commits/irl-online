@@ -3,7 +3,7 @@
    The UI listens to events emitted here (see on()/emit()). */
 'use strict';
 
-const APP_VERSION = '1.2.0';
+const APP_VERSION = '1.2.1';
 const STORE_KEY = 'irl-online.v1';
 
 /* ================= Utilities ================= */
@@ -32,7 +32,7 @@ function seeded(seed) { let a = seed >>> 0; return () => { a |= 0; a = a + 0x6D2
 /* ================= Event bus ================= */
 const BUS = {};
 function on(t, f) { (BUS[t] = BUS[t] || []).push(f); }
-function emit(t, p) { (BUS[t] || []).forEach(f => { try { f(p); } catch (e) { console.error('[irl]', t, e); } }); }
+function emit(t, p) { (BUS[t] || []).forEach(f => { try { f(p); } catch (e) { console.error('[irl]', t, e); if (window.crashLog) crashLog.report('event', e && e.message || e, e && e.stack, 'on ' + t); } }); }
 
 /* ================= Dates (game day starts at dayStartHour) ================= */
 function dateKey(d) { return d.getFullYear() + '-' + pad2(d.getMonth() + 1) + '-' + pad2(d.getDate()); }
